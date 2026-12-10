@@ -175,10 +175,34 @@ export default function Index({
     adminContact,
     isOwner,
 }: SettingsIndexProps) {
+    const { url } = usePage<PageProps>();
     const { flash, backupStatus, subscription } = usePage<PageProps>().props;
     const isReadOnly = Boolean(subscription?.isReadOnly);
 
-    const [activeSection, setActiveSection] = useState<SettingsSection>('profil');
+    const resolveInitialSection = (): SettingsSection => {
+        if (typeof window === 'undefined') {
+            return 'profil';
+        }
+        const param = new URLSearchParams(window.location.search).get('bagian');
+        if (
+            param === 'profil' ||
+            param === 'tampilan' ||
+            param === 'akun' ||
+            param === 'pilar' ||
+            param === 'paket' ||
+            param === 'data' ||
+            param === 'template'
+        ) {
+            return param;
+        }
+        return 'profil';
+    };
+
+    const [activeSection, setActiveSection] = useState<SettingsSection>(resolveInitialSection);
+
+    useEffect(() => {
+        setActiveSection(resolveInitialSection());
+    }, [url]);
     const [activeFormat, setActiveFormat] = useState<ContentFormatValue>(
         formats[0]?.id ?? 'reels',
     );
@@ -220,8 +244,6 @@ export default function Index({
         const items: TabItem<SettingsSection>[] = [
             { id: 'profil', label: 'Profil' },
             { id: 'tampilan', label: 'Tampilan' },
-            { id: 'akun', label: 'Akun media sosial' },
-            { id: 'pilar', label: 'Pilar konten' },
         ];
 
         if (isOwner) {
@@ -229,7 +251,6 @@ export default function Index({
             items.push({ id: 'data', label: 'Data' });
         }
 
-        items.push({ id: 'template', label: 'Template checklist' });
         return items;
     }, [isOwner]);
 
@@ -378,19 +399,35 @@ export default function Index({
         });
     };
 
+    const isSidebarSection =
+        activeSection === 'akun' ||
+        activeSection === 'pilar' ||
+        activeSection === 'template';
+
+    const pageTitle =
+        activeSection === 'akun'
+            ? 'Akun media sosial'
+            : activeSection === 'pilar'
+              ? 'Pilar konten'
+              : activeSection === 'template'
+                ? 'Template checklist'
+                : 'Pengaturan';
+
     return (
         <>
-            <Head title="Pengaturan" />
-            <CustomerAppLayout title="Pengaturan" showAccountFilter={false}>
+            <Head title={pageTitle} />
+            <CustomerAppLayout title={pageTitle} showAccountFilter={false}>
                 <div className="max-w-[720px] space-y-6">
-                    <div className="overflow-x-auto border-b border-[var(--border)]">
-                        <Tabs
-                            items={sectionTabs}
-                            value={activeSection}
-                            onChange={setActiveSection}
-                            ariaLabel="Bagian pengaturan"
-                        />
-                    </div>
+                    {!isSidebarSection && (
+                        <div className="overflow-x-auto border-b border-[var(--border)]">
+                            <Tabs
+                                items={sectionTabs}
+                                value={activeSection}
+                                onChange={setActiveSection}
+                                ariaLabel="Bagian pengaturan"
+                            />
+                        </div>
+                    )}
 
                     {activeSection === 'profil' && <ProfileTab isReadOnly={isReadOnly} />}
 

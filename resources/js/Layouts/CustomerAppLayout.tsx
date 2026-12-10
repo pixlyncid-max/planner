@@ -1,13 +1,16 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
+    AtSign,
     BarChart3,
     Bell,
     Calendar,
     CheckSquare,
     ChevronDown,
     Clock,
+    Layers,
     LayoutDashboard,
     LayoutList,
+    ListChecks,
     LogOut,
     Megaphone,
     Menu,
@@ -38,17 +41,21 @@ interface NavItem {
     label: string;
     Icon: typeof LayoutDashboard;
     matchPrefix: string;
+    bagian?: string;
     hidden?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
-    { href: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard, matchPrefix: '/dashboard' },
-    { href: '/konten', label: 'Content Planner', Icon: LayoutList, matchPrefix: '/konten' },
+    { href: '/pengaturan?bagian=akun', label: 'Akun media sosial', Icon: AtSign, matchPrefix: '/pengaturan', bagian: 'akun' },
     { href: '/calendar', label: 'Calendar', Icon: Calendar, matchPrefix: '/calendar' },
     { href: '/tugas', label: 'Checklist To Do', Icon: CheckSquare, matchPrefix: '/tugas' },
-    { href: '/report', label: 'Report', Icon: BarChart3, matchPrefix: '/report' },
-    { href: '/tim', label: 'Tim', Icon: Users, matchPrefix: '/tim' },
+    { href: '/konten', label: 'Content Planner', Icon: LayoutList, matchPrefix: '/konten' },
+    { href: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard, matchPrefix: '/dashboard' },
     { href: '/pengaturan', label: 'Pengaturan', Icon: Settings, matchPrefix: '/pengaturan' },
+    { href: '/pengaturan?bagian=pilar', label: 'Pilar konten', Icon: Layers, matchPrefix: '/pengaturan', bagian: 'pilar' },
+    { href: '/report', label: 'Report', Icon: BarChart3, matchPrefix: '/report' },
+    { href: '/pengaturan?bagian=template', label: 'Template checklist', Icon: ListChecks, matchPrefix: '/pengaturan', bagian: 'template' },
+    { href: '/tim', label: 'Tim', Icon: Users, matchPrefix: '/tim' },
 ];
 
 function expiryBannerKey(): string {
@@ -91,6 +98,10 @@ export function CustomerAppLayout({
 
     const currentPath =
         typeof window !== 'undefined' ? window.location.pathname : '/dashboard';
+    const currentBagian =
+        typeof window !== 'undefined'
+            ? new URLSearchParams(window.location.search).get('bagian')
+            : null;
     const currentAccountParam =
         activeAccountId !== null
             ? String(activeAccountId)
@@ -99,7 +110,7 @@ export function CustomerAppLayout({
               : null;
 
     const buildHref = (path: string): string => {
-        if (!currentAccountParam || path === '/pengaturan' || path === '/tim') {
+        if (!currentAccountParam || path.startsWith('/pengaturan') || path === '/tim') {
             return path;
         }
         return `${path}?akun=${encodeURIComponent(currentAccountParam)}`;
@@ -178,8 +189,14 @@ export function CustomerAppLayout({
                             return Boolean(subscription?.canManageTeam);
                         }
                         return !item.hidden;
-                    }).map(({ href, label, Icon, matchPrefix }) => {
-                        const active = currentPath.startsWith(matchPrefix);
+                    }).map(({ href, label, Icon, matchPrefix, bagian }) => {
+                        const active =
+                            matchPrefix === '/pengaturan'
+                                ? currentPath === '/pengaturan' &&
+                                  (bagian
+                                      ? currentBagian === bagian
+                                      : !['akun', 'pilar', 'template'].includes(currentBagian ?? ''))
+                                : currentPath.startsWith(matchPrefix);
 
                         return (
                             <Link
