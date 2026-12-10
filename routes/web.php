@@ -1,6 +1,7 @@
 <?php
 
 use App\Features\Accounts\Controllers\AccountController as FeatureAccountController;
+use App\Features\Calendar\Controllers\CalendarController;
 use App\Features\Contents\Controllers\ContentController as FeatureContentController;
 use App\Features\Pillars\Controllers\PillarController as FeaturePillarController;
 use App\Features\Settings\Controllers\ProfileController;
@@ -51,13 +52,7 @@ Route::middleware('auth')->group(function () {
                 'activeAccountId' => is_numeric($rawAccountId) ? (int) $rawAccountId : null,
             ]);
         })->name('dashboard');
-        Route::get('/calendar', function (Request $request) {
-            $rawAccountId = $request->query('akun');
-
-            return Inertia::render('Calendar/Index', [
-                'activeAccountId' => is_numeric($rawAccountId) ? (int) $rawAccountId : null,
-            ]);
-        })->name('calendar.index');
+        Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
         Route::get('/tugas', function (Request $request) {
             $rawAccountId = $request->query('akun');
 

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\ThemePreference;
+use App\Models\Account;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
@@ -66,12 +67,13 @@ class ThemePreferenceTest extends TestCase
     public function test_customer_placeholder_pages_render_and_preserve_account_query(): void
     {
         $user = User::factory()->create();
+        $account = Account::factory()->create(['workspace_id' => $user->workspace_id]);
 
         $routes = [
-            '/dashboard?akun=3' => 'Dashboard/Index',
-            '/calendar?akun=3' => 'Calendar/Index',
-            '/tugas?akun=3' => 'Tasks/Index',
-            '/report?akun=3' => 'Reports/Index',
+            "/dashboard?akun={$account->id}" => 'Dashboard/Index',
+            "/calendar?akun={$account->id}" => 'Calendar/Index',
+            "/tugas?akun={$account->id}" => 'Tasks/Index',
+            "/report?akun={$account->id}" => 'Reports/Index',
         ];
 
         foreach ($routes as $url => $component) {
@@ -80,7 +82,7 @@ class ThemePreferenceTest extends TestCase
                 ->assertOk()
                 ->assertInertia(fn (AssertableInertia $page) => $page
                     ->component($component)
-                    ->where('activeAccountId', 3),
+                    ->where('activeAccountId', $account->id),
                 );
         }
 

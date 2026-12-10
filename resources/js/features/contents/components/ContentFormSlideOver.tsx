@@ -23,6 +23,7 @@ interface ContentFormSlideOverProps {
     content: ContentItem | null;
     defaultAccountId: number | null;
     defaultStatus?: ContentStatusValue;
+    defaultPublishDate?: string;
     accounts: SidebarAccount[];
     pillars: PillarItem[];
     isReadOnly: boolean;
@@ -73,6 +74,7 @@ export function ContentFormSlideOver({
     content,
     defaultAccountId,
     defaultStatus = 'idea',
+    defaultPublishDate = '',
     accounts,
     pillars,
     isReadOnly,
@@ -127,7 +129,7 @@ export function ContentFormSlideOver({
                 format: 'feed',
                 content_type: 'feed',
                 status: defaultStatus,
-                publish_date: '',
+                publish_date: defaultPublishDate,
                 reference_url: '',
                 brief_url: '',
                 design_url: '',
@@ -137,7 +139,7 @@ export function ContentFormSlideOver({
             });
         }
         form.clearErrors();
-    }, [isOpen, content, defaultAccountId, defaultStatus]);
+    }, [isOpen, content, defaultAccountId, defaultStatus, defaultPublishDate]);
 
     const selectedAccount = accounts.find((a) => a.id === Number(form.data.account_id));
 
