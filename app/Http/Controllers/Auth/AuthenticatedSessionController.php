@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Enums\WorkspaceStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Support\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +20,7 @@ class AuthenticatedSessionController extends Controller
         return Inertia::render('Auth/Login');
     }
 
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request, ActivityLogger $activityLogger): RedirectResponse
     {
         $request->authenticate();
 
@@ -39,6 +40,15 @@ class AuthenticatedSessionController extends Controller
         }
 
         $request->session()->regenerate();
+
+        $activityLogger->log(
+            workspaceId: $user?->workspace_id,
+            actor: $user,
+            event: 'auth.login',
+            description: "Pengguna {$user?->email} masuk ke aplikasi",
+            subjectType: 'user',
+            subjectId: $user?->id,
+        );
 
         if ($user?->isAdmin()) {
             return redirect()->route('admin.users.index');

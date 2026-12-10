@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HandleImpersonation;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetActiveWorkspace;
 use Illuminate\Foundation\Application;
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
         $middleware->web(append: [
             SetActiveWorkspace::class,
+            HandleImpersonation::class,
             HandleInertiaRequests::class,
         ]);
     })

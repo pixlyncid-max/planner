@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Support\ActivityLogger;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -50,6 +51,14 @@ class LoginRequest extends FormRequest
 
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
+
+            app(ActivityLogger::class)->log(
+                workspaceId: null,
+                actor: null,
+                event: 'auth.login_failed',
+                description: 'Percobaan masuk gagal untuk '.(string) $this->input('email'),
+                properties: ['email' => (string) $this->input('email')],
+            );
 
             throw ValidationException::withMessages([
                 'email' => 'Email atau kata sandi salah.',

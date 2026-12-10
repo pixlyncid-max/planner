@@ -24,3 +24,5 @@ Panduan singkat lokasi file berdasarkan fitur (dalam bahasa sehari-hari):
 - Kalau mau ubah ringkasan bisnis admin (MRR, churn, pendapatan 12 bulan), buka `app/Features/Admin/BusinessSummary/` dan `resources/js/Pages/Admin/Summary/Index.tsx`.
 - Kalau mau ubah pengumuman admin dan banner pengumuman penting pelanggan, buka `app/Features/Admin/Announcements/`, `app/Features/Notifications/Queries/ActiveAnnouncementsForUser.php`, dan `resources/js/Pages/Admin/Announcements/Index.tsx`.
 - Kalau mau ubah pengaturan sistem terpusat dan cache-nya, buka `app/Features/Admin/SystemSettings/`, `app/Models/AppSetting.php`, dan `resources/js/Pages/Admin/Settings/Index.tsx`.
+- Kalau mau ubah fitur masuk sebagai pengguna (impersonate) dan pembatasan aksinya, buka `app/Features/Admin/Impersonation/`, `app/Http/Middleware/HandleImpersonation.php`, dan `resources/js/features/admin/components/ImpersonateModal.tsx`.
+- Kalau mau ubah pencatatan log aktivitas dan halaman daftar/detail log admin, buka `app/Support/ActivityLogger.php`, `app/Features/Admin/ActivityLog/`, dan `resources/js/Pages/Admin/ActivityLogs/`.

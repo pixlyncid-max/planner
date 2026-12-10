@@ -60,6 +60,23 @@ class HandleInertiaRequests extends Middleware
                     'themePreference' => $user->theme_preference?->value ?? 'system',
                 ] : null,
             ],
+            'impersonation' => fn () => $request->session()->has('impersonation') && $user
+                ? (function () use ($request, $user) {
+                    $imp = $request->session()->get('impersonation');
+                    $elapsed = max(0, now()->timestamp - (int) ($imp['last_activity_at'] ?? now()->timestamp));
+                    $remainingMinutes = max(1, (int) ceil((1800 - $elapsed) / 60));
+
+                    return [
+                        'adminName' => (string) ($imp['admin_name'] ?? 'Admin'),
+                        'targetName' => $user->name,
+                        'workspaceName' => $user->workspace?->name ?? '-',
+                        'mode' => (string) ($imp['mode'] ?? 'read_only'),
+                        'modeLabel' => ($imp['mode'] ?? 'read_only') === 'can_edit' ? 'Bisa ubah' : 'Hanya lihat',
+                        'reason' => (string) ($imp['reason'] ?? ''),
+                        'remainingMinutes' => $remainingMinutes,
+                    ];
+                })()
+                : null,
             'subscription' => fn () => $user && ! $user->isAdmin() && $user->workspace
                 ? (function () use ($user) {
                     $workspace = $user->workspace()->with('plan')->first();

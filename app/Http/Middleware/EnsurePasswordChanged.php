@@ -15,6 +15,7 @@ class EnsurePasswordChanged
         if (
             $user !== null
             && $user->must_change_password
+            && ! $request->session()->has('impersonation')
             && ! $request->routeIs('password.force.*')
             && ! $request->routeIs('logout')
             && ! $request->routeIs('theme.update')

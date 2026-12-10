@@ -63,11 +63,22 @@ export interface ImportantAnnouncementBanner {
     body: string;
 }
 
+export interface ImpersonationShared {
+    adminName: string;
+    targetName: string;
+    workspaceName: string;
+    mode: 'read_only' | 'can_edit';
+    modeLabel: string;
+    reason: string;
+    remainingMinutes: number;
+}
+
 export interface PageProps {
     [key: string]: unknown;
     auth: {
         user: AuthUser | null;
     };
+    impersonation?: ImpersonationShared | null;
     subscription?: SubscriptionStatus | null;
     importantAnnouncements?: ImportantAnnouncementBanner[];
     notifications?: NotificationsShared;

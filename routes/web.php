@@ -1,10 +1,11 @@
 <?php
 
 use App\Features\Accounts\Controllers\AccountController as FeatureAccountController;
+use App\Features\Admin\ActivityLog\Controllers\ActivityLogController as AdminActivityLogController;
 use App\Features\Admin\Announcements\Controllers\AnnouncementController as AdminAnnouncementController;
 use App\Features\Admin\BusinessSummary\Controllers\SummaryController as AdminSummaryController;
-use App\Features\Admin\Controllers\PlaceholderController as AdminPlaceholderController;
 use App\Features\Admin\Coupons\Controllers\CouponController as AdminCouponController;
+use App\Features\Admin\Impersonation\Controllers\ImpersonationController;
 use App\Features\Admin\Payments\Controllers\PaymentController as AdminPaymentController;
 use App\Features\Admin\Plans\Controllers\PlanController as AdminPlanController;
 use App\Features\Admin\SystemSettings\Controllers\SystemSettingController as AdminSystemSettingController;
@@ -41,6 +42,7 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+    Route::post('/impersonate/stop', [ImpersonationController::class, 'stop'])->name('impersonate.stop');
     Route::patch('/tema', [ThemePreferenceController::class, 'update'])->name('theme.update');
     Route::get('/ganti-sandi', [ProfileController::class, 'editForcedPassword'])->name('password.force.edit');
     Route::post('/ganti-sandi', [ProfileController::class, 'updateForcedPassword'])->name('password.force.update');
@@ -50,6 +52,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
         Route::put('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
         Route::post('/users/{user}/reset-password', [AdminUserController::class, 'resetPassword'])->name('users.reset-password');
+        Route::post('/users/{user}/impersonate', [ImpersonationController::class, 'start'])->name('users.impersonate');
         Route::post('/users/{user}/renew', [AdminUserController::class, 'renew'])->name('users.renew');
         Route::post('/users/{user}/toggle-active', [AdminUserController::class, 'toggleActive'])->name('users.toggle-active');
         Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
@@ -75,7 +78,8 @@ Route::middleware('auth')->group(function () {
         Route::put('/announcements/{announcement}', [AdminAnnouncementController::class, 'update'])->name('announcements.update');
         Route::delete('/announcements/{announcement}', [AdminAnnouncementController::class, 'destroy'])->name('announcements.destroy');
 
-        Route::get('/activity-logs', fn (AdminPlaceholderController $c) => $c->show('activity-logs', 'Log Aktivitas', 'Jejak audit aktivitas pelanggan, pembayaran, dan admin.'))->name('activity-logs.index');
+        Route::get('/activity-logs', [AdminActivityLogController::class, 'index'])->name('activity-logs.index');
+        Route::get('/activity-logs/{workspace}', [AdminActivityLogController::class, 'show'])->name('activity-logs.show');
 
         Route::get('/settings', [AdminSystemSettingController::class, 'index'])->name('settings.index');
         Route::put('/settings', [AdminSystemSettingController::class, 'update'])->name('settings.update');

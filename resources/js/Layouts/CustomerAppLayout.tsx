@@ -64,8 +64,14 @@ export function CustomerAppLayout({
     banners,
     children,
 }: CustomerAppLayoutProps) {
-    const { auth, accounts, subscription, importantAnnouncements, notifications } =
-        usePage<PageProps>().props;
+    const {
+        auth,
+        accounts,
+        impersonation,
+        subscription,
+        importantAnnouncements,
+        notifications,
+    } = usePage<PageProps>().props;
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
     const [bellOpen, setBellOpen] = useState(false);
@@ -228,7 +234,35 @@ export function CustomerAppLayout({
     );
 
     return (
-        <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
+        <div
+            className={`flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)] ${
+                impersonation ? 'border-2 border-[var(--danger)]' : ''
+            }`}
+        >
+            {impersonation && (
+                <div
+                    role="alert"
+                    className="sticky top-0 z-50 flex flex-wrap items-center justify-between gap-2 bg-[var(--danger)] px-4 py-2 text-[12px] text-white"
+                >
+                    <div>
+                        <strong>
+                            Anda masuk sebagai {impersonation.targetName} (
+                            {impersonation.workspaceName})
+                        </strong>{' '}
+                        &mdash; {impersonation.modeLabel} &mdash; Alasan:{' '}
+                        {impersonation.reason} &mdash; sisa{' '}
+                        <span className="tabular-nums">{impersonation.remainingMinutes}</span>{' '}
+                        menit
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => router.post('/impersonate/stop')}
+                        className="rounded-[var(--r-sm)] border border-white/40 bg-black/20 px-2.5 py-1 text-[12px] font-medium text-white hover:bg-black/30"
+                    >
+                        Keluar dari mode ini
+                    </button>
+                </div>
+            )}
             {banners}
             {importantAnnouncements?.map((announcement) => (
                 <Banner

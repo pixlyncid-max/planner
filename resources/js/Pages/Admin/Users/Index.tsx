@@ -7,6 +7,7 @@ import { Chip } from '@/Components/ui/Chip';
 import { EmptyState } from '@/Components/ui/EmptyState';
 import { Input } from '@/Components/ui/Input';
 import { Modal } from '@/Components/ui/Modal';
+import { ImpersonateModal } from '@/features/admin/components/ImpersonateModal';
 import { RecordPaymentModal } from '@/features/admin/components/RecordPaymentModal';
 import { ResetPasswordModal } from '@/features/admin/components/ResetPasswordModal';
 import { RowActionMenu } from '@/features/admin/components/RowActionMenu';
@@ -89,6 +90,7 @@ export default function Index({
     const [editingUser, setEditingUser] = useState<AdminCustomerItem | null>(null);
     const [deletingUser, setDeletingUser] = useState<AdminCustomerItem | null>(null);
     const [resettingUser, setResettingUser] = useState<AdminCustomerItem | null>(null);
+    const [impersonatingUser, setImpersonatingUser] = useState<AdminCustomerItem | null>(null);
     const [paymentTarget, setPaymentTarget] = useState<{
         customer: AdminCustomerItem;
         cycle: 'monthly' | 'yearly';
@@ -318,6 +320,12 @@ export default function Index({
                                                     >
                                                         Ubah
                                                     </Button>
+                                                    <Button
+                                                        variant="ghost"
+                                                        onClick={() => setImpersonatingUser(user)}
+                                                    >
+                                                        Masuk sebagai
+                                                    </Button>
                                                     <RowActionMenu
                                                         ariaLabel={`Aksi lainnya untuk ${user.name}`}
                                                         items={[
@@ -383,6 +391,12 @@ export default function Index({
                 isOpen={resettingUser !== null}
                 customer={resettingUser}
                 onClose={() => setResettingUser(null)}
+            />
+
+            <ImpersonateModal
+                isOpen={impersonatingUser !== null}
+                customer={impersonatingUser}
+                onClose={() => setImpersonatingUser(null)}
             />
 
             <Modal
