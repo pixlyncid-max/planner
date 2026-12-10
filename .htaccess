@@ -5,6 +5,14 @@
 
     RewriteEngine On
 
+    # Block access to hidden files (except .well-known) and sensitive Laravel directories/files
+    RewriteRule ^\.(?!well-known/) - [F,L]
+    RewriteRule ^(app|bootstrap|config|database|node_modules|resources|routes|storage|tests|vendor)(/|$) - [F,L]
+    RewriteRule ^(artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|tsconfig\.json|vite\.config\.js|CLAUDE\.md|prd\.md|design\.md|README\.md)$ - [F,L]
+
+    # Serve Vite built assets from public/build when document root is project root
+    RewriteRule ^build/(.*)$ public/build/$1 [L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
