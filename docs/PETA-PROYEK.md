@@ -15,3 +15,5 @@ Panduan singkat lokasi file berdasarkan fitur (dalam bahasa sehari-hari):
 - Kalau mau ubah Report (rumus engagement rate, grafik performa, daftar report), buka `app/Features/Reports/`, `resources/js/features/reports/`, dan `resources/js/Pages/Reports/Index.tsx`.
 - Kalau mau ubah Dashboard (ringkasan status, progres target, grafik performa, 5 terbaik/terburuk), buka `app/Features/Dashboard/`, `resources/js/features/dashboard/`, dan `resources/js/Pages/Dashboard/Index.tsx`.
 - Kalau mau ubah Checklist To Do (daftar tugas, penanda terlambat, penugasan tim), buka `app/Features/Tasks/`, `resources/js/features/tasks/`, dan `resources/js/Pages/Tasks/Index.tsx`.
+- Kalau mau ubah status masa aktif langganan (aktif, akan habis, masa tenggang, habis, nonaktif) dan pembatasan akses, buka `app/Support/SubscriptionState.php` dan `app/Http/Middleware/EnsureActiveSubscription.php`.
+- Kalau mau ubah pemberitahuan masa aktif dan daftar pemberitahuan, buka `app/Console/Commands/SendSubscriptionNotifications.php`, `app/Features/Notifications/`, dan `resources/js/Pages/Notifications/Index.tsx`.

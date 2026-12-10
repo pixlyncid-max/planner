@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\WorkspaceStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,9 +23,24 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
 
+        $user = $request->user();
+        if (
+            $user !== null
+            && ! $user->isAdmin()
+            && (! $user->is_active || $user->workspace?->status === WorkspaceStatus::Suspended)
+        ) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun dinonaktifkan. Hubungi admin.',
+            ]);
+        }
+
         $request->session()->regenerate();
 
-        if ($request->user()?->isAdmin()) {
+        if ($user?->isAdmin()) {
             return redirect()->route('admin.users.index');
         }
 

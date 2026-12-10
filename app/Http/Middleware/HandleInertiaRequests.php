@@ -6,6 +6,8 @@ use App\Http\Resources\AccountResource;
 use App\Models\Account;
 use App\Models\Content;
 use App\Services\WeeklyTargetProgress;
+use App\Support\PlanLimits;
+use App\Support\SubscriptionState;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -46,16 +48,50 @@ class HandleInertiaRequests extends Middleware
                     'themePreference' => $user->theme_preference?->value ?? 'system',
                 ] : null,
             ],
-            'subscription' => fn () => $user && ! $user->isAdmin() ? [
-                'plan' => $user->workspace?->billing_cycle?->value,
-                'planLabel' => $user->workspace?->billing_cycle?->label() ?? 'Belum ada paket',
-                'endsAt' => $user->workspace?->expires_on?->format('Y-m-d'),
-                'endsAtLabel' => $user->workspace?->expires_on
-                    ? $this->formatIndonesianDate(CarbonImmutable::instance($user->workspace->expires_on))
-                    : null,
-                'isActive' => $user->hasActiveSubscription(),
-                'isReadOnly' => ! $user->hasActiveSubscription(),
-            ] : null,
+            'subscription' => fn () => $user && ! $user->isAdmin() && $user->workspace
+                ? (function () use ($user) {
+                    $workspace = $user->workspace()->with('plan')->first();
+                    $state = app(SubscriptionState::class)->evaluate($workspace);
+                    $contact = app(PlanLimits::class)->adminContact();
+
+                    return [
+                        'status' => $state['status'],
+                        'statusLabel' => $state['label'],
+                        'plan' => $workspace->billing_cycle?->value,
+                        'planCode' => $workspace->plan?->code?->value,
+                        'planName' => $workspace->plan?->name ?? 'Starter',
+                        'planLabel' => $workspace->billing_cycle?->label() ?? 'Bulanan',
+                        'endsAt' => $state['endsOn']?->format('Y-m-d'),
+                        'endsAtLabel' => $state['endsOn']
+                            ? $this->formatIndonesianDate($state['endsOn'])
+                            : null,
+                        'daysLeft' => $state['daysRemaining'],
+                        'isExpiringSoon' => $state['isExpiringSoon'],
+                        'isGrace' => $state['isGrace'],
+                        'isActive' => $state['canWrite'],
+                        'isReadOnly' => $state['isReadOnly'],
+                        'adminContact' => $contact,
+                    ];
+                })()
+                : null,
+            'notifications' => fn () => $user && ! $user->isAdmin()
+                ? [
+                    'unreadCount' => $user->unreadNotifications()->count(),
+                    'latest' => $user->notifications()
+                        ->latest()
+                        ->limit(10)
+                        ->get()
+                        ->map(fn ($n) => [
+                            'id' => $n->id,
+                            'kind' => $n->data['kind'] ?? 'announcement',
+                            'title' => $n->data['title'] ?? 'Pemberitahuan',
+                            'body' => $n->data['body'] ?? '',
+                            'readAt' => $n->read_at?->toIso8601String(),
+                            'relativeTime' => $n->created_at?->diffForHumans() ?? '',
+                        ])
+                        ->values(),
+                ]
+                : ['unreadCount' => 0, 'latest' => []],
             'accounts' => fn () => $user && ! $user->isAdmin()
                 ? (function () use ($request, $user) {
                     $weeklyCounts = app(WeeklyTargetProgress::class)->countsByAccount($user->workspace_id);

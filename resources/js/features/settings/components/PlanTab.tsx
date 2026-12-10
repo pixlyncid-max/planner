@@ -38,6 +38,16 @@ export function PlanTab({ planInfo, adminContact }: PlanTabProps) {
                         {planInfo.accountsLimit === null ? 'tak terbatas' : `${planInfo.accountsLimit} akun`}
                     </dd>
                 </div>
+
+                <div>
+                    <dt className="text-[12px] text-[var(--text-muted)]">Pemakaian konten</dt>
+                    <dd className="mt-0.5 text-[14px] font-medium text-[var(--text)] tabular-nums">
+                        {planInfo.contentsUsed ?? 0} dari{' '}
+                        {planInfo.contentsLimit === null || planInfo.contentsLimit === undefined
+                            ? 'tak terbatas'
+                            : `${planInfo.contentsLimit} konten aktif`}
+                    </dd>
+                </div>
             </dl>
 
             {contactHref && (

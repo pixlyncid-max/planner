@@ -11,12 +11,37 @@ export interface AuthUser {
 }
 
 export interface SubscriptionStatus {
+    status: 'active' | 'expiring_soon' | 'grace' | 'expired' | 'suspended';
+    statusLabel: string;
     plan: 'monthly' | 'yearly' | null;
+    planCode?: 'starter' | 'pro' | null;
+    planName?: string;
     planLabel: string;
     endsAt: string | null;
     endsAtLabel: string | null;
+    daysLeft: number | null;
+    isExpiringSoon: boolean;
+    isGrace: boolean;
     isActive: boolean;
     isReadOnly: boolean;
+    adminContact?: {
+        whatsapp: string;
+        email: string;
+    };
+}
+
+export interface NotificationEntry {
+    id: string;
+    kind: string;
+    title: string;
+    body: string;
+    readAt: string | null;
+    relativeTime: string;
+}
+
+export interface NotificationsShared {
+    unreadCount: number;
+    latest: NotificationEntry[];
 }
 
 export interface FlashMessages {
@@ -37,6 +62,7 @@ export interface PageProps {
         user: AuthUser | null;
     };
     subscription?: SubscriptionStatus | null;
+    notifications?: NotificationsShared;
     accounts: SidebarAccount[];
     totalContentCount: number;
     flash?: FlashMessages;

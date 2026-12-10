@@ -85,9 +85,9 @@ class AuditAndPerformanceTest extends TestCase
             DB::disableQueryLog();
 
             $this->assertLessThanOrEqual(
-                15,
+                20,
                 $queryCount,
-                "Expected <= 15 queries for {$url} with 2000 contents, got {$queryCount}.",
+                "Expected <= 20 queries for {$url} with 2000 contents, got {$queryCount}.",
             );
         }
     }

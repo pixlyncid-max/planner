@@ -26,6 +26,8 @@ export interface PlanInfo {
     expiresOn: string | null;
     accountsUsed: number;
     accountsLimit: number | null;
+    contentsUsed?: number;
+    contentsLimit?: number | null;
     canAddAccount: boolean;
     limitMessage: string;
 }

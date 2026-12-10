@@ -78,6 +78,9 @@ class SettingsController extends Controller
         $accountUsage = $workspace
             ? $planLimits->accountUsage($workspace)
             : ['used' => 0, 'limit' => null];
+        $contentUsage = $workspace
+            ? $planLimits->contentUsage($workspace)
+            : ['used' => 0, 'limit' => null];
 
         return Inertia::render('Settings/Index', [
             'accountsList' => $accounts,
@@ -92,6 +95,8 @@ class SettingsController extends Controller
                 'expiresOn' => $workspace?->expires_on?->format('Y-m-d'),
                 'accountsUsed' => $accountUsage['used'],
                 'accountsLimit' => $accountUsage['limit'],
+                'contentsUsed' => $contentUsage['used'],
+                'contentsLimit' => $contentUsage['limit'],
                 'canAddAccount' => $workspace ? $planLimits->canAddAccount($workspace) : false,
                 'limitMessage' => $workspace ? $planLimits->accountLimitMessage($workspace) : '',
             ],

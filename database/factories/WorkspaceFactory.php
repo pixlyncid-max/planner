@@ -33,7 +33,7 @@ class WorkspaceFactory extends Factory
     {
         return $this->state(fn () => [
             'status' => WorkspaceStatus::Active,
-            'expires_on' => now()->subDay()->toDateString(),
+            'expires_on' => now()->subDays(10)->toDateString(),
         ]);
     }
 

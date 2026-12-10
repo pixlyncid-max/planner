@@ -4,6 +4,7 @@ use App\Features\Accounts\Controllers\AccountController as FeatureAccountControl
 use App\Features\Calendar\Controllers\CalendarController;
 use App\Features\Contents\Controllers\ContentController as FeatureContentController;
 use App\Features\Dashboard\Controllers\DashboardController;
+use App\Features\Notifications\Controllers\NotificationController;
 use App\Features\Pillars\Controllers\PillarController as FeaturePillarController;
 use App\Features\Reports\Controllers\ReportController;
 use App\Features\Settings\Controllers\ProfileController;
@@ -51,7 +52,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
         Route::get('/tugas', [TaskController::class, 'index'])->name('tasks.index');
         Route::get('/report', [ReportController::class, 'index'])->name('reports.index');
-        Route::get('/pemberitahuan', fn () => Inertia::render('Notifications/Index'))->name('notifications.index');
+        Route::get('/pemberitahuan', [NotificationController::class, 'index'])->name('notifications.index');
         Route::get('/konten', [FeatureContentController::class, 'index'])->name('content.index');
         Route::get('/pilar', [PillarController::class, 'index'])->name('pillars.index');
         Route::get('/pengaturan', [FeatureSettingsController::class, 'index'])->name('settings.index');
@@ -99,6 +100,9 @@ Route::middleware('auth')->group(function () {
             Route::put('/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
             Route::patch('/tasks/{task}/toggle-done', [TaskController::class, 'toggleDone'])->name('tasks.toggle-done');
             Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');
+
+            Route::post('/pemberitahuan/baca-semua', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+            Route::post('/pemberitahuan/{id}/baca', [NotificationController::class, 'markRead'])->name('notifications.read');
         });
     });
 });

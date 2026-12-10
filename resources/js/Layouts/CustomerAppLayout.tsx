@@ -5,9 +5,11 @@ import {
     Calendar,
     CheckSquare,
     ChevronDown,
+    Clock,
     LayoutDashboard,
     LayoutList,
     LogOut,
+    Megaphone,
     Menu,
     Settings,
     Users,
@@ -19,6 +21,7 @@ import { AccountFilter } from '@/Components/domain/AccountFilter';
 import { ThemeSwitch } from '@/Components/domain/ThemeSwitch';
 import { Banner } from '@/Components/ui/Banner';
 import { IconButton } from '@/Components/ui/IconButton';
+import { buildAdminContactHref } from '@/features/accounts/components/AccountsTab';
 import type { PageProps } from '@/types';
 
 export interface CustomerAppLayoutProps {
@@ -48,6 +51,11 @@ const NAV_ITEMS: NavItem[] = [
     { href: '/pengaturan', label: 'Pengaturan', Icon: Settings, matchPrefix: '/pengaturan' },
 ];
 
+function expiryBannerKey(): string {
+    const today = new Date().toISOString().slice(0, 10);
+    return `planner.expiry_banner_dismissed.${today}`;
+}
+
 export function CustomerAppLayout({
     title,
     activeAccountId = null,
@@ -56,10 +64,23 @@ export function CustomerAppLayout({
     banners,
     children,
 }: CustomerAppLayoutProps) {
-    const { auth, accounts, subscription } = usePage<PageProps>().props;
+    const { auth, accounts, subscription, notifications } = usePage<PageProps>().props;
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
+    const [bellOpen, setBellOpen] = useState(false);
+    const [expiryDismissed, setExpiryDismissed] = useState<boolean>(() => {
+        if (typeof window === 'undefined') {
+            return false;
+        }
+        try {
+            return window.localStorage.getItem(expiryBannerKey()) === '1';
+        } catch {
+            return false;
+        }
+    });
+
     const avatarMenuRef = useRef<HTMLDivElement | null>(null);
+    const bellMenuRef = useRef<HTMLDivElement | null>(null);
 
     const currentPath =
         typeof window !== 'undefined' ? window.location.pathname : '/dashboard';
@@ -78,7 +99,7 @@ export function CustomerAppLayout({
     };
 
     useEffect(() => {
-        if (!avatarMenuOpen) {
+        if (!avatarMenuOpen && !bellOpen) {
             return;
         }
 
@@ -86,11 +107,15 @@ export function CustomerAppLayout({
             if (avatarMenuRef.current && !avatarMenuRef.current.contains(event.target as Node)) {
                 setAvatarMenuOpen(false);
             }
+            if (bellMenuRef.current && !bellMenuRef.current.contains(event.target as Node)) {
+                setBellOpen(false);
+            }
         };
 
         const handleEsc = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
                 setAvatarMenuOpen(false);
+                setBellOpen(false);
             }
         };
 
@@ -101,16 +126,25 @@ export function CustomerAppLayout({
             document.removeEventListener('mousedown', handleOutside);
             document.removeEventListener('keydown', handleEsc);
         };
-    }, [avatarMenuOpen]);
+    }, [avatarMenuOpen, bellOpen]);
 
     const isOwner = auth.user?.role === 'owner' || auth.user?.role === 'user';
-    const mockPackage = {
-        name: subscription?.planLabel ? `Paket ${subscription.planLabel}` : 'Paket Pro',
-        endsAtLabel: subscription?.endsAtLabel ?? '10 Des 2026',
-        daysLeft: 19,
-    };
-
+    const daysLeft = subscription?.daysLeft ?? null;
+    const contactHref = subscription?.adminContact
+        ? buildAdminContactHref(subscription.adminContact)
+        : null;
+    const unreadCount = notifications?.unreadCount ?? 0;
+    const latestNotifications = notifications?.latest ?? [];
     const userInitial = auth.user?.name?.charAt(0).toUpperCase() || 'U';
+
+    const dismissExpiryBanner = () => {
+        setExpiryDismissed(true);
+        try {
+            window.localStorage.setItem(expiryBannerKey(), '1');
+        } catch {
+            // Ignore storage errors
+        }
+    };
 
     const sidebarContent = (
         <div className="flex h-full flex-col justify-between bg-[var(--sidebar)] px-3 py-5">
@@ -155,22 +189,32 @@ export function CustomerAppLayout({
                 </nav>
             </div>
 
-            {isOwner && (
+            {isOwner && subscription && (
                 <div className="mt-6 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-3">
                     <p className="text-[13px] leading-5 font-medium text-[var(--text)]">
-                        {mockPackage.name}
+                        Paket {subscription.planName ?? 'Starter'}
                     </p>
                     <p className="mt-0.5 text-[12px] leading-4 text-[var(--text-muted)] tabular-nums">
-                        s.d. {mockPackage.endsAtLabel}
+                        {subscription.endsAtLabel
+                            ? `s.d. ${subscription.endsAtLabel}`
+                            : 'Belum diatur'}
                     </p>
                     <p
                         className={`mt-1 text-[12px] leading-4 font-medium tabular-nums ${
-                            mockPackage.daysLeft <= 7
+                            subscription.isReadOnly || (daysLeft !== null && daysLeft <= 7)
                                 ? 'text-[var(--danger)]'
                                 : 'text-[var(--text-muted)]'
                         }`}
                     >
-                        {mockPackage.daysLeft} hari lagi
+                        {subscription.isReadOnly
+                            ? 'Masa aktif berakhir'
+                            : subscription.isGrace
+                              ? 'Masa tenggang'
+                              : daysLeft !== null
+                                ? daysLeft === 0
+                                    ? 'Berakhir hari ini'
+                                    : `${daysLeft} hari lagi`
+                                : subscription.statusLabel}
                     </p>
                 </div>
             )}
@@ -180,6 +224,29 @@ export function CustomerAppLayout({
     return (
         <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
             {banners}
+            {isOwner && subscription?.isExpiringSoon && !expiryDismissed && (
+                <Banner
+                    variant="warning"
+                    message={`Paket ${subscription.planName ?? 'Starter'} ${
+                        daysLeft === 0
+                            ? 'berakhir hari ini'
+                            : `berakhir ${daysLeft ?? 0} hari lagi`
+                    }. Hubungi admin untuk memperpanjang.`}
+                    action={
+                        contactHref ? (
+                            <a
+                                href={contactHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex h-7 items-center rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[12px] font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
+                            >
+                                Hubungi admin
+                            </a>
+                        ) : undefined
+                    }
+                    onDismiss={dismissExpiryBanner}
+                />
+            )}
             {subscription?.isReadOnly && (
                 <Banner
                     variant="readonly"
@@ -231,13 +298,84 @@ export function CustomerAppLayout({
                                 />
                             )}
 
-                            <IconButton
-                                aria-label="Pemberitahuan"
-                                title="Pemberitahuan"
-                                onClick={() => router.get('/pemberitahuan')}
-                            >
-                                <Bell className="h-4 w-4" strokeWidth={1.5} />
-                            </IconButton>
+                            <div ref={bellMenuRef} className="relative">
+                                <IconButton
+                                    aria-label="Pemberitahuan"
+                                    aria-expanded={bellOpen}
+                                    title="Pemberitahuan"
+                                    onClick={() => setBellOpen((prev) => !prev)}
+                                    className="relative"
+                                >
+                                    <Bell className="h-4 w-4" strokeWidth={1.5} />
+                                    {unreadCount > 0 && (
+                                        <span
+                                            className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[var(--accent)]"
+                                            aria-label={`${unreadCount} belum dibaca`}
+                                        />
+                                    )}
+                                </IconButton>
+
+                                {bellOpen && (
+                                    <div className="absolute right-0 z-40 mt-1.5 w-[320px] sm:w-[360px] rounded-[var(--r-md)] border border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-float)]">
+                                        <div className="flex items-center justify-between border-b border-[var(--border)] px-3.5 py-2.5">
+                                            <span className="text-[13px] font-semibold text-[var(--text)]">
+                                                Pemberitahuan
+                                            </span>
+                                            <Link
+                                                href="/pemberitahuan"
+                                                onClick={() => setBellOpen(false)}
+                                                className="text-[12px] font-medium text-[var(--accent)] hover:underline"
+                                            >
+                                                Lihat semua
+                                            </Link>
+                                        </div>
+
+                                        {latestNotifications.length === 0 ? (
+                                            <p className="px-3.5 py-6 text-center text-[13px] text-[var(--text-muted)]">
+                                                Belum ada pemberitahuan.
+                                            </p>
+                                        ) : (
+                                            <ul className="max-h-[340px] divide-y divide-[var(--border)] overflow-y-auto">
+                                                {latestNotifications.map((item) => {
+                                                    const Icon = item.kind.startsWith('subscription')
+                                                        ? Clock
+                                                        : Megaphone;
+                                                    return (
+                                                        <li
+                                                            key={item.id}
+                                                            className={`px-3.5 py-2.5 ${
+                                                                !item.readAt
+                                                                    ? 'border-l-[3px] border-l-[var(--accent)] bg-[var(--bg)]'
+                                                                    : ''
+                                                            }`}
+                                                        >
+                                                            <div className="flex items-start gap-2.5">
+                                                                <Icon
+                                                                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]"
+                                                                    strokeWidth={1.5}
+                                                                />
+                                                                <div className="min-w-0 flex-1">
+                                                                    <p className="text-[13px] font-medium text-[var(--text)]">
+                                                                        {item.title}
+                                                                    </p>
+                                                                    {item.body && (
+                                                                        <p className="mt-0.5 line-clamp-2 text-[12px] text-[var(--text-muted)]">
+                                                                            {item.body}
+                                                                        </p>
+                                                                    )}
+                                                                    <p className="mt-1 text-[11px] text-[var(--text-faint)]">
+                                                                        {item.relativeTime}
+                                                                    </p>
+                                                                </div>
+                                                            </div>
+                                                        </li>
+                                                    );
+                                                })}
+                                            </ul>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
 
                             <div ref={avatarMenuRef} className="relative">
                                 <button

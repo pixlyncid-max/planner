@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\BillingCycle;
 use App\Enums\Role;
 use App\Enums\WorkspaceStatus;
+use App\Support\SubscriptionState;
 use Database\Factories\WorkspaceFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -129,14 +130,6 @@ class Workspace extends Model
 
     public function hasActiveAccess(): bool
     {
-        if ($this->status === WorkspaceStatus::Suspended) {
-            return false;
-        }
-
-        if ($this->expires_on === null) {
-            return false;
-        }
-
-        return $this->expires_on->endOfDay()->isFuture() || $this->expires_on->isToday();
+        return app(SubscriptionState::class)->evaluate($this)['canWrite'];
     }
 }

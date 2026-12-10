@@ -75,13 +75,38 @@ class PlanLimits
     }
 
     /**
+     * @return array{used: int, limit: int|null}
+     */
+    public function contentUsage(Workspace $workspace): array
+    {
+        return [
+            'used' => $this->activeContentsCount($workspace),
+            'limit' => $workspace->plan?->max_contents,
+        ];
+    }
+
+    public function memberQuota(Workspace $workspace): int
+    {
+        $plan = $workspace->plan;
+        if ($plan === null || ! $plan->can_add_members) {
+            return 0;
+        }
+
+        return $plan->included_members + ($workspace->extra_member_packs * $plan->member_pack_size);
+    }
+
+    /**
      * @return array{whatsapp: string, email: string}
      */
     public function adminContact(): array
     {
+        $settings = AppSetting::query()
+            ->whereIn('key', ['contact_whatsapp', 'contact_email'])
+            ->pluck('value', 'key');
+
         return [
-            'whatsapp' => (string) AppSetting::getValue('contact_whatsapp', ''),
-            'email' => (string) AppSetting::getValue('contact_email', ''),
+            'whatsapp' => (string) ($settings->get('contact_whatsapp') ?? ''),
+            'email' => (string) ($settings->get('contact_email') ?? ''),
         ];
     }
 }
