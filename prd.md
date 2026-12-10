@@ -306,19 +306,24 @@ Aturan: satu fitur satu folder. File dibuka berdasarkan nama fitur. Tidak ada fo
 | Tidak ada peran anggota | Tambah peran `member` dan penanda workspace |
 | Tema hanya gelap | Dua tema dengan token (bagian 6) |
 
-## 12. Rencana fase
+## 12. Rencana fase (Status Implementasi)
 
-| Fase | Isi |
-|---|---|
-| 1 | Audit proyek yang ada, skema tenant (workspace, peran, paket), pengujian isolasi, sistem tema dan kerangka layout |
-| 2 | Pengaturan (akun, pilar, profil, tema) dan Content Planner (tabel, form, papan) |
-| 3 | Calendar |
-| 4 | Report dan grafik |
-| 5 | Dashboard |
-| 6 | Checklist To Do |
-| 7 | Langganan sisi pelanggan: batas paket, mode baca saja, Tim (Pro), Pemberitahuan |
-| 8 | Admin lanjutan: paket dan harga, pembayaran dan perpanjangan, kupon, ringkasan bisnis, impersonate, log, pengumuman, pengaturan sistem |
-| 9 | Ekspor dan cadangan, audit keamanan, aksesibilitas, poles, dokumentasi |
+| Fase | Isi | Status |
+|---|---|---|
+| 1 | Audit proyek yang ada, skema tenant (workspace, peran, paket), pengujian isolasi, sistem tema dan kerangka layout | Selesai |
+| 2 | Pengaturan (akun, pilar, profil, tema) dan Content Planner (tabel, form, papan) | Selesai |
+| 3 | Calendar | Selesai |
+| 4 | Report dan grafik | Selesai |
+| 5 | Dashboard | Selesai |
+| 6 | Checklist To Do | Selesai |
+| 7 | Langganan sisi pelanggan: batas paket, mode baca saja, Tim (Pro), Pemberitahuan | Selesai |
+| 8 | Admin lanjutan: paket dan harga, pembayaran dan perpanjangan, kupon, ringkasan bisnis, impersonate, log, pengumuman, pengaturan sistem | Selesai |
+| 9 | Ekspor dan cadangan, audit keamanan, aksesibilitas, poles, dokumentasi | Selesai |
+
+### Catatan Penyimpangan dari Rencana Awal
+- **Migrasi skema konten & tugas:** kolom lama `checklist_items` dan `checklist_templates` tetap dipertahankan di database untuk kompatibilitas mundur, sementara alur produksi aktif menggunakan fitur **Checklist To Do** (`tasks`).
+- **Impor JSON pelanggan:** sesuai asumsi bagian 13 butir 9, tab **Data** di Pengaturan pelanggan berfokus pada **Unduh JSON** dan **Unduh CSV** oleh Owner (impor massal ditunda).
+- **Pembersihan pelanggan terhapus lunak (`workspaces:purge`):** bila workspace sudah memiliki arsip `payments` (relasi `RESTRICT`), seluruh data operasional & pengguna dihapus permanen sementara baris `workspaces` tetap dipertahankan dalam status terhapus lunak agar arsip pembayaran tetap utuh.
 
 Alasan urutan: Dashboard bergantung pada Content Planner dan Report. Fitur langganan dibangun setelah fitur inti supaya batas paket bisa diuji dengan data nyata.
 

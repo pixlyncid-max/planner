@@ -70,3 +70,17 @@ Panduan kerja wajib untuk proyek **Content Planner**. Selalu baca dokumen ini di
 - **Aturan perpindahan status terpusat (10 Des 2026):** Seluruh aturan transisi status konten ditempatkan di satu Action (`MoveContentToStatus`) agar mudah diubah dan dipakai bersama oleh Papan maupun form edit konten.
 - **Font lokal tanpa CDN (10 Des 2026):** Font `Space Grotesk` (400, 500, 600) dimuat melalui `@fontsource/space-grotesk` dan dibundel Vite agar aplikasi berjalan mandiri tanpa ketergantungan CDN.
 - **Hosting root Hostinger (10 Des 2026):** `index.php` dan `.htaccess` di root proyek menangani rewrite `/build/*` ke `public/build/*` serta memblokir akses web langsung ke `.env` dan direktori internal Laravel.
+- **Pembayaran & Void dalam satu transaksi (10 Des 2026):** `RecordPayment` menyimpan snapshot harga saat dicatat sehingga perubahan harga paket di masa depan tidak memengaruhi riwayat lama; `VoidPayment` menandai void dengan alasan, menghapus periode terkait, dan menghitung ulang `expires_on`.
+- **Pembersihan `workspaces:purge` menjaga arsip pembayaran (10 Des 2026):** Karena `payments.workspace_id` memakai `RESTRICT`, `workspaces:purge` menghapus data operasional dan pengguna secara permanen, lalu hanya melakukan `forceDelete` pada baris `workspaces` bila belum memiliki baris `payments`.
+- **Cache pengaturan sistem (10 Des 2026):** `AppSetting::allCached()` menyimpan pengaturan sistem di cache aplikasi dan otomatis dibersihkan saat admin menyimpan perubahan di `/admin/settings`.
+- **Keamanan impersonate di middleware (10 Des 2026):** `HandleImpersonation` menegakkan timeout 30 menit tidak aktif, menolak semua aksi tulis di mode `read_only`, dan memblokir aksi sensitif (ubah email/sandi, kelola tim, ekspor data, rute admin) di kedua mode.
+
+---
+
+## Yang Sengaja Ditunda (Di Luar Lingkup)
+
+- Integrasi *payment gateway* otomatis (pembayaran tetap dicatat manual oleh admin).
+- Impor data JSON untuk workspace multi-pelanggan (ekspor JSON/CSV tersedia untuk Owner; pelanggan baru mengisi data dari awal).
+- Pengiriman pengingat masa aktif melalui email/WhatsApp otomatis (notifikasi berjalan di dalam aplikasi).
+- Integrasi API langsung ke platform media sosial (data report diinput manual).
+- Peran tambahan selain `admin`, `owner`, dan `member` (misalnya peninjau/klien eksternal).
