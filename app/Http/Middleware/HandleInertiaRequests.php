@@ -81,6 +81,7 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
                 'deletedContentId' => fn () => $request->session()->get('deleted_content_id'),
+                'toggledTask' => fn () => $request->session()->get('toggled_task'),
             ],
             'backupStatus' => fn () => $user ? $this->resolveBackupStatus() : null,
         ];

@@ -23,6 +23,7 @@ export interface FlashMessages {
     success?: string | null;
     error?: string | null;
     deletedContentId?: number | null;
+    toggledTask?: { id: number; previousStatus: string } | null;
 }
 
 export interface BackupStatus {

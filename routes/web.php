@@ -8,6 +8,7 @@ use App\Features\Pillars\Controllers\PillarController as FeaturePillarController
 use App\Features\Reports\Controllers\ReportController;
 use App\Features\Settings\Controllers\ProfileController;
 use App\Features\Settings\Controllers\SettingsController as FeatureSettingsController;
+use App\Features\Tasks\Controllers\TaskController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\ChecklistItemController;
@@ -19,7 +20,6 @@ use App\Http\Middleware\EnsureActiveSubscription;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsurePlannerUser;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -49,13 +49,7 @@ Route::middleware('auth')->group(function () {
         // Read & export routes remain accessible even in read-only (expired subscription) mode.
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
-        Route::get('/tugas', function (Request $request) {
-            $rawAccountId = $request->query('akun');
-
-            return Inertia::render('Tasks/Index', [
-                'activeAccountId' => is_numeric($rawAccountId) ? (int) $rawAccountId : null,
-            ]);
-        })->name('tasks.index');
+        Route::get('/tugas', [TaskController::class, 'index'])->name('tasks.index');
         Route::get('/report', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/pemberitahuan', fn () => Inertia::render('Notifications/Index'))->name('notifications.index');
         Route::get('/konten', [FeatureContentController::class, 'index'])->name('content.index');
@@ -100,6 +94,11 @@ Route::middleware('auth')->group(function () {
             Route::post('/reports', [ReportController::class, 'store'])->name('reports.store');
             Route::put('/reports/{report}', [ReportController::class, 'update'])->name('reports.update');
             Route::delete('/reports/{report}', [ReportController::class, 'destroy'])->name('reports.destroy');
+
+            Route::post('/tasks', [TaskController::class, 'store'])->name('tasks.store');
+            Route::put('/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
+            Route::patch('/tasks/{task}/toggle-done', [TaskController::class, 'toggleDone'])->name('tasks.toggle-done');
+            Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');
         });
     });
 });
