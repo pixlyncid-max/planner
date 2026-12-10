@@ -40,7 +40,7 @@ class StoreContentRequest extends FormRequest
             'publish_at' => ['nullable', 'date'],
             'caption' => ['nullable', 'string'],
             'production_notes' => ['nullable', 'string'],
-            'asset_url' => ['nullable', 'url', 'max:500'],
+            'asset_url' => ['nullable', 'url:http,https', 'max:500'],
         ];
     }
 
