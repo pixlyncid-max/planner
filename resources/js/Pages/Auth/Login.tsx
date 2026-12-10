@@ -1,6 +1,7 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { ThemeSwitch } from '@/Components/domain/ThemeSwitch';
+import { Input } from '@/Components/ui/Input';
 import { useTheme } from '@/hooks/useTheme';
 
 interface LoginFormData {
@@ -34,55 +35,29 @@ export default function Login() {
                     </h1>
 
                     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-                        <div>
-                            <label
-                                htmlFor="email"
-                                className="mb-1.5 block text-[13px] leading-5 font-medium text-[var(--text)]"
-                            >
-                                Email
-                            </label>
-                            <input
-                                id="email"
-                                type="email"
-                                name="email"
-                                value={data.email}
-                                onChange={(e) => setData('email', e.target.value)}
-                                autoComplete="email"
-                                autoFocus
-                                className="h-8 w-full rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] text-[var(--text)] placeholder:text-[var(--text-faint)] hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-                                placeholder="nama@domain.com"
-                                aria-invalid={Boolean(errors.email)}
-                            />
-                            {errors.email && (
-                                <p className="mt-1.5 text-[12px] leading-4 text-[var(--danger)]" role="alert">
-                                    {errors.email}
-                                </p>
-                            )}
-                        </div>
+                        <Input
+                            id="email"
+                            type="email"
+                            name="email"
+                            label="Email"
+                            value={data.email}
+                            onChange={(e) => setData('email', e.target.value)}
+                            autoComplete="email"
+                            autoFocus
+                            placeholder="nama@domain.com"
+                            error={errors.email}
+                        />
 
-                        <div>
-                            <label
-                                htmlFor="password"
-                                className="mb-1.5 block text-[13px] leading-5 font-medium text-[var(--text)]"
-                            >
-                                Kata sandi
-                            </label>
-                            <input
-                                id="password"
-                                type="password"
-                                name="password"
-                                value={data.password}
-                                onChange={(e) => setData('password', e.target.value)}
-                                autoComplete="current-password"
-                                className="h-8 w-full rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] text-[var(--text)] placeholder:text-[var(--text-faint)] hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-                                aria-invalid={Boolean(errors.password)}
-                            />
-                            {errors.password && (
-                                <p className="mt-1.5 text-[12px] leading-4 text-[var(--danger)]" role="alert">
-                                    {errors.password}
-                                </p>
-                            )}
-                        </div>
+                        <Input
+                            id="password"
+                            type="password"
+                            name="password"
+                            label="Kata sandi"
+                            value={data.password}
+                            onChange={(e) => setData('password', e.target.value)}
+                            autoComplete="current-password"
+                            error={errors.password}
+                        />
 
                         <button
                             type="submit"
