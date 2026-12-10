@@ -1,9 +1,13 @@
 <?php
 
 use App\Features\Accounts\Controllers\AccountController as FeatureAccountController;
+use App\Features\Admin\Announcements\Controllers\AnnouncementController as AdminAnnouncementController;
+use App\Features\Admin\BusinessSummary\Controllers\SummaryController as AdminSummaryController;
 use App\Features\Admin\Controllers\PlaceholderController as AdminPlaceholderController;
+use App\Features\Admin\Coupons\Controllers\CouponController as AdminCouponController;
 use App\Features\Admin\Payments\Controllers\PaymentController as AdminPaymentController;
 use App\Features\Admin\Plans\Controllers\PlanController as AdminPlanController;
+use App\Features\Admin\SystemSettings\Controllers\SystemSettingController as AdminSystemSettingController;
 use App\Features\Calendar\Controllers\CalendarController;
 use App\Features\Contents\Controllers\ContentController as FeatureContentController;
 use App\Features\Dashboard\Controllers\DashboardController;
@@ -58,11 +62,23 @@ Route::middleware('auth')->group(function () {
         Route::get('/plans', [AdminPlanController::class, 'index'])->name('plans.index');
         Route::put('/plans/{plan}', [AdminPlanController::class, 'update'])->name('plans.update');
 
-        Route::get('/coupons', fn (AdminPlaceholderController $c) => $c->show('coupons', 'Kupon & Voucher', 'Kelola kupon diskon dan voucher perpanjangan pelanggan.'))->name('coupons.index');
-        Route::get('/summary', fn (AdminPlaceholderController $c) => $c->show('summary', 'Ringkasan Bisnis', 'Pantau pelanggan aktif, MRR, churn, dan pendapatan bulanan.'))->name('summary.index');
-        Route::get('/announcements', fn (AdminPlaceholderController $c) => $c->show('announcements', 'Pengumuman', 'Kirim pengumuman penting atau informasi pembaruan ke pelanggan.'))->name('announcements.index');
+        Route::get('/coupons', [AdminCouponController::class, 'index'])->name('coupons.index');
+        Route::post('/coupons', [AdminCouponController::class, 'store'])->name('coupons.store');
+        Route::put('/coupons/{coupon}', [AdminCouponController::class, 'update'])->name('coupons.update');
+        Route::delete('/coupons/{coupon}', [AdminCouponController::class, 'destroy'])->name('coupons.destroy');
+        Route::post('/coupons/apply', [AdminCouponController::class, 'apply'])->name('coupons.apply');
+
+        Route::get('/summary', [AdminSummaryController::class, 'index'])->name('summary.index');
+
+        Route::get('/announcements', [AdminAnnouncementController::class, 'index'])->name('announcements.index');
+        Route::post('/announcements', [AdminAnnouncementController::class, 'store'])->name('announcements.store');
+        Route::put('/announcements/{announcement}', [AdminAnnouncementController::class, 'update'])->name('announcements.update');
+        Route::delete('/announcements/{announcement}', [AdminAnnouncementController::class, 'destroy'])->name('announcements.destroy');
+
         Route::get('/activity-logs', fn (AdminPlaceholderController $c) => $c->show('activity-logs', 'Log Aktivitas', 'Jejak audit aktivitas pelanggan, pembayaran, dan admin.'))->name('activity-logs.index');
-        Route::get('/settings', fn (AdminPlaceholderController $c) => $c->show('settings', 'Pengaturan Sistem', 'Atur hari pemberitahuan, masa tenggang, dan kontak admin.'))->name('settings.index');
+
+        Route::get('/settings', [AdminSystemSettingController::class, 'index'])->name('settings.index');
+        Route::put('/settings', [AdminSystemSettingController::class, 'update'])->name('settings.update');
     });
 
     Route::middleware([EnsurePlannerUser::class, EnsurePasswordChanged::class])->group(function () {
@@ -72,6 +88,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/tugas', [TaskController::class, 'index'])->name('tasks.index');
         Route::get('/report', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/pemberitahuan', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('/pengumuman/{announcement}/baca', [NotificationController::class, 'markAnnouncementRead'])->name('announcements.read');
         Route::get('/tim', [TeamController::class, 'index'])->name('team.index');
         Route::get('/konten', [FeatureContentController::class, 'index'])->name('content.index');
         Route::get('/pilar', [PillarController::class, 'index'])->name('pillars.index');

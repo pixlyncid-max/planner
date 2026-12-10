@@ -33,6 +33,7 @@ class RecordPaymentRequest extends FormRequest
                 Rule::requiredIf((bool) $this->boolean('is_complimentary')),
             ],
             'is_complimentary' => ['nullable', 'boolean'],
+            'coupon_code' => ['nullable', 'string', 'max:40'],
             'proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
         ];
     }

@@ -6,6 +6,8 @@ use App\Enums\BillingCycle;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\WorkspaceStatus;
+use App\Features\Admin\Coupons\Actions\ApplyCoupon;
+use App\Models\CouponRedemption;
 use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\PlanPrice;
@@ -20,7 +22,10 @@ use Illuminate\Validation\ValidationException;
 
 class RecordPayment
 {
-    public function __construct(private readonly ActivityLogger $activityLogger) {}
+    public function __construct(
+        private readonly ActivityLogger $activityLogger,
+        private readonly ApplyCoupon $applyCoupon,
+    ) {}
 
     /**
      * @param  array{
@@ -84,8 +89,7 @@ class RecordPayment
         $months = $cycle->durationMonths() * $quantity;
         $baseAmount = $isComplimentary ? 0 : ($planPrice->price * $quantity);
         $memberAmount = $isComplimentary ? 0 : ($extraMemberPacks * $planPrice->member_pack_price * $quantity);
-        $discountAmount = 0;
-        $totalAmount = $isComplimentary ? 0 : max(0, $baseAmount + $memberAmount - $discountAmount);
+        $couponCode = isset($data['coupon_code']) ? trim((string) $data['coupon_code']) : '';
 
         return DB::transaction(function () use (
             $workspace,
@@ -97,8 +101,7 @@ class RecordPayment
             $baseAmount,
             $extraMemberPacks,
             $memberAmount,
-            $discountAmount,
-            $totalAmount,
+            $couponCode,
             $isComplimentary,
             $method,
             $paidAt,
@@ -109,6 +112,25 @@ class RecordPayment
             /** @var Workspace $lockedWorkspace */
             $lockedWorkspace = Workspace::query()->lockForUpdate()->findOrFail($workspace->id);
 
+            $coupon = null;
+            $discountAmount = 0;
+            $freeDays = 0;
+
+            if (! $isComplimentary && $couponCode !== '') {
+                $applied = $this->applyCoupon->handle(
+                    $couponCode,
+                    $lockedWorkspace,
+                    $plan,
+                    $cycle,
+                    $baseAmount + $memberAmount,
+                );
+                $coupon = $applied['coupon'];
+                $discountAmount = $applied['discount_amount'];
+                $freeDays = $applied['free_days'];
+            }
+
+            $totalAmount = $isComplimentary ? 0 : max(0, $baseAmount + $memberAmount - $discountAmount);
+
             $today = CarbonImmutable::now($timezone)->startOfDay();
             $currentExpiresOn = $lockedWorkspace->expires_on
                 ? CarbonImmutable::instance($lockedWorkspace->expires_on)->setTimezone($timezone)->startOfDay()
@@ -116,10 +138,10 @@ class RecordPayment
 
             if ($currentExpiresOn !== null && $currentExpiresOn->greaterThanOrEqualTo($today)) {
                 $startsOn = $currentExpiresOn->addDay();
-                $endsOn = $currentExpiresOn->addMonths($months);
+                $endsOn = $currentExpiresOn->addMonths($months)->addDays($freeDays);
             } else {
                 $startsOn = $today;
-                $endsOn = $today->addMonths($months);
+                $endsOn = $today->addMonths($months)->addDays($freeDays);
             }
 
             $payment = Payment::create([
@@ -132,7 +154,7 @@ class RecordPayment
                 'member_packs' => $extraMemberPacks,
                 'member_amount' => $memberAmount,
                 'discount_amount' => $discountAmount,
-                'coupon_id' => null,
+                'coupon_id' => $coupon?->id,
                 'total_amount' => $totalAmount,
                 'is_complimentary' => $isComplimentary,
                 'method' => $method,
@@ -142,6 +164,17 @@ class RecordPayment
                 'proof_path' => $proofPath,
                 'recorded_by' => $admin->id,
             ]);
+
+            if ($coupon !== null) {
+                CouponRedemption::create([
+                    'coupon_id' => $coupon->id,
+                    'workspace_id' => $lockedWorkspace->id,
+                    'payment_id' => $payment->id,
+                    'discount_amount' => $discountAmount,
+                    'free_days' => $freeDays,
+                    'redeemed_at' => now(),
+                ]);
+            }
 
             SubscriptionPeriod::create([
                 'workspace_id' => $lockedWorkspace->id,

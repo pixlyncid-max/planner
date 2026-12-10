@@ -1,6 +1,6 @@
 import { useForm } from '@inertiajs/react';
-import { addMonths, format, isAfter, isEqual, parseISO, startOfDay } from 'date-fns';
-import { useEffect, useMemo } from 'react';
+import { addDays, addMonths, format, isAfter, isEqual, parseISO, startOfDay } from 'date-fns';
+import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button } from '@/Components/ui/Button';
 import { Input } from '@/Components/ui/Input';
@@ -24,7 +24,14 @@ interface RecordPaymentFormData {
     paid_at: string;
     note: string;
     is_complimentary: boolean;
+    coupon_code: string;
     proof: File | null;
+}
+
+interface AppliedCouponState {
+    code: string;
+    discountAmount: number;
+    freeDays: number;
 }
 
 export interface RecordPaymentModalProps {
@@ -50,6 +57,10 @@ export function RecordPaymentModal({
     );
 
     const todayStr = format(new Date(), 'yyyy-MM-dd');
+    const [couponInput, setCouponInput] = useState('');
+    const [couponError, setCouponError] = useState<string | null>(null);
+    const [applyingCoupon, setApplyingCoupon] = useState(false);
+    const [appliedCoupon, setAppliedCoupon] = useState<AppliedCouponState | null>(null);
 
     const { data, setData, post, processing, errors, reset, clearErrors } =
         useForm<RecordPaymentFormData>({
@@ -61,6 +72,7 @@ export function RecordPaymentModal({
             paid_at: todayStr,
             note: '',
             is_complimentary: false,
+            coupon_code: '',
             proof: null,
         });
 
@@ -70,6 +82,9 @@ export function RecordPaymentModal({
         }
 
         clearErrors();
+        setCouponInput('');
+        setCouponError(null);
+        setAppliedCoupon(null);
         setData({
             plan_id: customer.planId ?? activePlans[0]?.id ?? 1,
             billing_cycle: initialCycle ?? customer.subscriptionPlan ?? 'monthly',
@@ -79,6 +94,7 @@ export function RecordPaymentModal({
             paid_at: format(new Date(), 'yyyy-MM-dd'),
             note: '',
             is_complimentary: false,
+            coupon_code: '',
             proof: null,
         });
     }, [isOpen, customer, initialCycle]);
@@ -102,7 +118,9 @@ export function RecordPaymentModal({
     const memberAmount = data.is_complimentary
         ? 0
         : packs * (selectedPrice?.memberPackPrice ?? 0) * qty;
-    const totalAmount = baseAmount + memberAmount;
+    const discountAmount = data.is_complimentary ? 0 : (appliedCoupon?.discountAmount ?? 0);
+    const freeDays = data.is_complimentary ? 0 : (appliedCoupon?.freeDays ?? 0);
+    const totalAmount = Math.max(0, baseAmount + memberAmount - discountAmount);
 
     const previewDates = useMemo(() => {
         const months = (data.billing_cycle === 'yearly' ? 12 : 1) * qty;
@@ -115,7 +133,7 @@ export function RecordPaymentModal({
             currentEnd && (isAfter(currentEnd, today) || isEqual(currentEnd, today))
                 ? currentEnd
                 : today;
-        const newEnd = addMonths(baseDate, months);
+        const newEnd = addDays(addMonths(baseDate, months), freeDays);
 
         return {
             oldLabel: customer?.subscriptionEndsAt
@@ -123,11 +141,79 @@ export function RecordPaymentModal({
                 : 'Belum ada',
             newLabel: formatIndonesianDate(format(newEnd, 'yyyy-MM-dd')),
         };
-    }, [customer?.subscriptionEndsAt, data.billing_cycle, qty]);
+    }, [customer?.subscriptionEndsAt, data.billing_cycle, qty, freeDays]);
+
+    const handleApplyCoupon = async () => {
+        if (!customer?.workspaceId || couponInput.trim() === '') {
+            setCouponError('Masukkan kode kupon.');
+            return;
+        }
+
+        setApplyingCoupon(true);
+        setCouponError(null);
+
+        try {
+            const csrfToken =
+                document
+                    .querySelector('meta[name="csrf-token"]')
+                    ?.getAttribute('content') ?? '';
+
+            const response = await fetch('/admin/coupons/apply', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({
+                    coupon_code: couponInput.trim(),
+                    workspace_id: customer.workspaceId,
+                    plan_id: data.plan_id,
+                    billing_cycle: data.billing_cycle,
+                    quantity: qty,
+                    extra_member_packs: packs,
+                }),
+            });
+
+            const json = (await response.json()) as {
+                code?: string;
+                discountAmount?: number;
+                freeDays?: number;
+                message?: string;
+                errors?: { coupon_code?: string[] };
+            };
+
+            if (!response.ok) {
+                setAppliedCoupon(null);
+                setData('coupon_code', '');
+                setCouponError(
+                    json.errors?.coupon_code?.[0] ??
+                        json.message ??
+                        'Kupon tidak dapat diterapkan.',
+                );
+                return;
+            }
+
+            const applied: AppliedCouponState = {
+                code: json.code ?? couponInput.trim().toUpperCase(),
+                discountAmount: json.discountAmount ?? 0,
+                freeDays: json.freeDays ?? 0,
+            };
+            setAppliedCoupon(applied);
+            setData('coupon_code', applied.code);
+        } catch {
+            setCouponError('Gagal memeriksa kupon.');
+        } finally {
+            setApplyingCoupon(false);
+        }
+    };
 
     const handleClose = () => {
         reset();
         clearErrors();
+        setCouponInput('');
+        setCouponError(null);
+        setAppliedCoupon(null);
         onClose();
     };
 
@@ -171,7 +257,11 @@ export function RecordPaymentModal({
                         id="payment-plan"
                         label="Paket"
                         value={String(data.plan_id)}
-                        onChange={(e) => setData('plan_id', Number(e.target.value))}
+                        onChange={(e) => {
+                            setData('plan_id', Number(e.target.value));
+                            setAppliedCoupon(null);
+                            setData('coupon_code', '');
+                        }}
                         options={activePlans.map((p) => ({
                             value: String(p.id),
                             label: p.name,
@@ -182,9 +272,11 @@ export function RecordPaymentModal({
                         id="payment-cycle"
                         label="Siklus"
                         value={data.billing_cycle}
-                        onChange={(e) =>
-                            setData('billing_cycle', e.target.value as 'monthly' | 'yearly')
-                        }
+                        onChange={(e) => {
+                            setData('billing_cycle', e.target.value as 'monthly' | 'yearly');
+                            setAppliedCoupon(null);
+                            setData('coupon_code', '');
+                        }}
                         options={[
                             { value: 'monthly', label: 'Bulanan' },
                             { value: 'yearly', label: 'Tahunan' },
@@ -219,6 +311,47 @@ export function RecordPaymentModal({
                         />
                     )}
                 </div>
+
+                {!data.is_complimentary && (
+                    <div>
+                        <div className="flex items-end gap-2">
+                            <div className="flex-1">
+                                <Input
+                                    id="payment-coupon"
+                                    label="Kupon (opsional)"
+                                    value={couponInput}
+                                    onChange={(e) => {
+                                        setCouponInput(e.target.value.toUpperCase());
+                                        setCouponError(null);
+                                        if (appliedCoupon) {
+                                            setAppliedCoupon(null);
+                                            setData('coupon_code', '');
+                                        }
+                                    }}
+                                    placeholder="Contoh: HEMAT20"
+                                    error={couponError ?? errors.coupon_code}
+                                />
+                            </div>
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                loading={applyingCoupon}
+                                onClick={handleApplyCoupon}
+                            >
+                                Terapkan
+                            </Button>
+                        </div>
+                        {appliedCoupon && (
+                            <p className="mt-1 text-[12px] text-[var(--status-published-fg)]">
+                                Kupon {appliedCoupon.code} diterapkan
+                                {appliedCoupon.freeDays > 0
+                                    ? ` (+${appliedCoupon.freeDays} hari gratis)`
+                                    : ` (-${formatRupiah(appliedCoupon.discountAmount)})`}
+                                .
+                            </p>
+                        )}
+                    </div>
+                )}
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <Select
@@ -306,6 +439,18 @@ export function RecordPaymentModal({
                                     Paket anggota {packs} x ({qty} periode)
                                 </span>
                                 <span className="tabular-nums">{formatRupiah(memberAmount)}</span>
+                            </div>
+                        )}
+                        {discountAmount > 0 && (
+                            <div className="flex justify-between text-[var(--status-published-fg)]">
+                                <span>Diskon kupon ({appliedCoupon?.code})</span>
+                                <span className="tabular-nums">-{formatRupiah(discountAmount)}</span>
+                            </div>
+                        )}
+                        {freeDays > 0 && (
+                            <div className="flex justify-between text-[var(--status-published-fg)]">
+                                <span>Bonus kupon ({appliedCoupon?.code})</span>
+                                <span className="tabular-nums">+{freeDays} hari</span>
                             </div>
                         )}
                         <div className="flex justify-between border-t border-[var(--border)] pt-1.5 font-semibold">

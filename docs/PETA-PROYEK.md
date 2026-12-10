@@ -20,3 +20,7 @@ Panduan singkat lokasi file berdasarkan fitur (dalam bahasa sehari-hari):
 - Kalau mau ubah manajemen tim anggota (kuota, tambah anggota, reset sandi, log aktivitas), buka `app/Features/Team/`, `resources/js/features/team/`, dan `resources/js/Pages/Team/Index.tsx`.
 - Kalau mau ubah navigasi tab admin, kelola pelanggan, catat/batalkan pembayaran, bukti bayar privat, dan atur paket/harga, buka `resources/js/Layouts/AdminLayout.tsx`, `app/Features/Admin/`, `app/Http/Controllers/Admin/UserController.php`, dan `resources/js/Pages/Admin/`.
 - Kalau mau ubah jadwal pembersihan permanen pelanggan terhapus lunak, buka `app/Console/Commands/PurgeDeletedWorkspaces.php`.
+- Kalau mau ubah kupon diskon/hari gratis dan penerapannya di pembayaran, buka `app/Features/Admin/Coupons/` dan `resources/js/Pages/Admin/Coupons/Index.tsx`.
+- Kalau mau ubah ringkasan bisnis admin (MRR, churn, pendapatan 12 bulan), buka `app/Features/Admin/BusinessSummary/` dan `resources/js/Pages/Admin/Summary/Index.tsx`.
+- Kalau mau ubah pengumuman admin dan banner pengumuman penting pelanggan, buka `app/Features/Admin/Announcements/`, `app/Features/Notifications/Queries/ActiveAnnouncementsForUser.php`, dan `resources/js/Pages/Admin/Announcements/Index.tsx`.
+- Kalau mau ubah pengaturan sistem terpusat dan cache-nya, buka `app/Features/Admin/SystemSettings/`, `app/Models/AppSetting.php`, dan `resources/js/Pages/Admin/Settings/Index.tsx`.

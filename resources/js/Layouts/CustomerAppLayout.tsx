@@ -64,7 +64,8 @@ export function CustomerAppLayout({
     banners,
     children,
 }: CustomerAppLayoutProps) {
-    const { auth, accounts, subscription, notifications } = usePage<PageProps>().props;
+    const { auth, accounts, subscription, importantAnnouncements, notifications } =
+        usePage<PageProps>().props;
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
     const [bellOpen, setBellOpen] = useState(false);
@@ -229,6 +230,20 @@ export function CustomerAppLayout({
     return (
         <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
             {banners}
+            {importantAnnouncements?.map((announcement) => (
+                <Banner
+                    key={announcement.id}
+                    variant="warning"
+                    message={`${announcement.title}: ${announcement.body}`}
+                    onDismiss={() =>
+                        router.post(
+                            `/pengumuman/${announcement.id}/baca`,
+                            {},
+                            { preserveScroll: true },
+                        )
+                    }
+                />
+            ))}
             {isOwner && subscription?.isExpiringSoon && !expiryDismissed && (
                 <Banner
                     variant="warning"

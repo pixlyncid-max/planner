@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\AnnouncementLevel;
+use App\Features\Notifications\Queries\ActiveAnnouncementsForUser;
 use App\Http\Resources\AccountResource;
 use App\Models\Account;
 use App\Models\Content;
@@ -36,6 +38,16 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $cachedAnnouncements = null;
+        $getAnnouncements = function () use ($user, &$cachedAnnouncements) {
+            if ($cachedAnnouncements === null) {
+                $cachedAnnouncements = $user && ! $user->isAdmin()
+                    ? app(ActiveAnnouncementsForUser::class)->handle($user)
+                    : collect();
+            }
+
+            return $cachedAnnouncements;
+        };
 
         return [
             ...parent::share($request),
@@ -75,10 +87,22 @@ class HandleInertiaRequests extends Middleware
                     ];
                 })()
                 : null,
+            'importantAnnouncements' => fn () => $user && ! $user->isAdmin()
+                ? $getAnnouncements()
+                    ->filter(fn ($a) => ! $a->is_read && $a->level === AnnouncementLevel::Important)
+                    ->values()
+                    ->map(fn ($a) => [
+                        'id' => $a->id,
+                        'title' => $a->title,
+                        'body' => $a->body,
+                    ])
+                    ->all()
+                : [],
             'notifications' => fn () => $user && ! $user->isAdmin()
-                ? [
-                    'unreadCount' => $user->unreadNotifications()->count(),
-                    'latest' => $user->notifications()
+                ? (function () use ($user, $getAnnouncements) {
+                    $announcements = $getAnnouncements();
+                    $unreadAnnouncementsCount = $announcements->where('is_read', false)->count();
+                    $dbNotifications = $user->notifications()
                         ->latest()
                         ->limit(10)
                         ->get()
@@ -89,9 +113,22 @@ class HandleInertiaRequests extends Middleware
                             'body' => $n->data['body'] ?? '',
                             'readAt' => $n->read_at?->toIso8601String(),
                             'relativeTime' => $n->created_at?->diffForHumans() ?? '',
-                        ])
-                        ->values(),
-                ]
+                        ]);
+
+                    $announcementEntries = $announcements->take(5)->map(fn ($a) => [
+                        'id' => 'announcement-'.$a->id,
+                        'kind' => $a->level === AnnouncementLevel::Important ? 'announcement_important' : 'announcement',
+                        'title' => $a->title,
+                        'body' => $a->body,
+                        'readAt' => $a->is_read ? now()->toIso8601String() : null,
+                        'relativeTime' => $a->created_at?->diffForHumans() ?? '',
+                    ]);
+
+                    return [
+                        'unreadCount' => $user->unreadNotifications()->count() + $unreadAnnouncementsCount,
+                        'latest' => $announcementEntries->concat($dbNotifications)->take(10)->values(),
+                    ];
+                })()
                 : ['unreadCount' => 0, 'latest' => []],
             'accounts' => fn () => $user && ! $user->isAdmin()
                 ? (function () use ($request, $user) {

@@ -1,0 +1,1 @@
+import{j as s}from"./app-Cqts21-4.js";import{C as i}from"./Chip-DYPlp9z8.js";function c({name:n,platformLabel:r,color:t,className:o=""}){return s.jsxs(i,{color:t,className:o,children:[s.jsx("span",{children:n})," ",s.jsx("span",{className:"text-[11px] font-normal opacity-70",children:r})]})}export{c as A};

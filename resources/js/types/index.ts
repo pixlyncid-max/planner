@@ -57,12 +57,19 @@ export interface BackupStatus {
     needsReminder: boolean;
 }
 
+export interface ImportantAnnouncementBanner {
+    id: number;
+    title: string;
+    body: string;
+}
+
 export interface PageProps {
     [key: string]: unknown;
     auth: {
         user: AuthUser | null;
     };
     subscription?: SubscriptionStatus | null;
+    importantAnnouncements?: ImportantAnnouncementBanner[];
     notifications?: NotificationsShared;
     accounts: SidebarAccount[];
     totalContentCount: number;
