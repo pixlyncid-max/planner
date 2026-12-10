@@ -13,3 +13,4 @@ Panduan singkat lokasi file berdasarkan fitur (dalam bahasa sehari-hari):
 - Kalau mau ubah Content Planner (tabel, papan, form konten, aturan pindah status, urungkan hapus), buka `app/Features/Contents/`, `resources/js/features/contents/`, dan `resources/js/Pages/Planner/Index.tsx`.
 - Kalau mau ubah Calendar (grid bulanan, ringkasan bulan, belum dijadwalkan, pindah tanggal), buka `app/Features/Calendar/`, `resources/js/features/calendar/`, dan `resources/js/Pages/Calendar/Index.tsx`.
 - Kalau mau ubah Report (rumus engagement rate, grafik performa, daftar report), buka `app/Features/Reports/`, `resources/js/features/reports/`, dan `resources/js/Pages/Reports/Index.tsx`.
+- Kalau mau ubah Dashboard (ringkasan status, progres target, grafik performa, 5 terbaik/terburuk), buka `app/Features/Dashboard/`, `resources/js/features/dashboard/`, dan `resources/js/Pages/Dashboard/Index.tsx`.

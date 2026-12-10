@@ -3,6 +3,7 @@
 use App\Features\Accounts\Controllers\AccountController as FeatureAccountController;
 use App\Features\Calendar\Controllers\CalendarController;
 use App\Features\Contents\Controllers\ContentController as FeatureContentController;
+use App\Features\Dashboard\Controllers\DashboardController;
 use App\Features\Pillars\Controllers\PillarController as FeaturePillarController;
 use App\Features\Reports\Controllers\ReportController;
 use App\Features\Settings\Controllers\ProfileController;
@@ -46,13 +47,7 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware([EnsurePlannerUser::class, EnsurePasswordChanged::class])->group(function () {
         // Read & export routes remain accessible even in read-only (expired subscription) mode.
-        Route::get('/dashboard', function (Request $request) {
-            $rawAccountId = $request->query('akun');
-
-            return Inertia::render('Dashboard/Index', [
-                'activeAccountId' => is_numeric($rawAccountId) ? (int) $rawAccountId : null,
-            ]);
-        })->name('dashboard');
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
         Route::get('/tugas', function (Request $request) {
             $rawAccountId = $request->query('akun');
