@@ -3,6 +3,7 @@
 namespace App\Actions\Contents;
 
 use App\Enums\ContentStatus;
+use App\Models\ChecklistItem;
 use App\Models\Content;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -88,7 +89,8 @@ class MoveContentToStatus
         }
 
         if ($targetStatus === ContentStatus::Review) {
-            $counts = $content->checklistItems()
+            $counts = ChecklistItem::query()
+                ->where('content_id', $content->id)
                 ->selectRaw('COUNT(*) as total, SUM(CASE WHEN is_done = 0 THEN 1 ELSE 0 END) as incomplete')
                 ->first();
 
