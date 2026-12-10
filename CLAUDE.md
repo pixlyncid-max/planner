@@ -53,7 +53,8 @@ Panduan kerja wajib untuk proyek **Content Planner**. Selalu baca dokumen ini di
 1. **Patuhi cakupan:** Kerjakan hanya cakupan prompt yang diberikan. Jangan membangun fitur fase berikutnya (`prd.md` bagian 10).
 2. **Rencana sebelum kode:** Sebelum menulis atau mengubah kode, jelaskan rencana singkat berisi daftar file yang akan dibuat atau diubah.
 3. **Ringkasan setelah selesai:** Setelah selesai, rangkum apa yang dibuat/diubah dan cara memeriksanya (perintah test/verifikasi yang dijalankan).
-4. **Keputusan di luar PRD:** Bila ada keputusan teknis atau perilaku yang tidak tercakup di `prd.md`, pilih opsi paling sederhana, lalu catat di bagian **Keputusan** di bawah ini.
+4. **Build aset terbaru untuk GitHub/Hostinger:** Setiap selesai mengubah kode frontend, selalu jalankan `npm run build` agar folder `public/build/` selalu mutakhir dan siap di-commit serta di-push ke GitHub.
+5. **Keputusan di luar PRD:** Bila ada keputusan teknis atau perilaku yang tidak tercakup di `prd.md`, pilih opsi paling sederhana, lalu catat di bagian **Keputusan** di bawah ini.
 
 ---
 
