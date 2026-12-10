@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Account;
 use App\Models\AppSetting;
+use App\Models\Content;
 use App\Models\Workspace;
 
 class PlanLimits
@@ -13,6 +14,14 @@ class PlanLimits
         return Account::withoutGlobalScope('workspace')
             ->where('workspace_id', $workspace->id)
             ->whereNull('archived_at')
+            ->count();
+    }
+
+    public function activeContentsCount(Workspace $workspace): int
+    {
+        return Content::withoutGlobalScope('workspace')
+            ->where('workspace_id', $workspace->id)
+            ->whereNull('deleted_at')
             ->count();
     }
 
@@ -27,12 +36,31 @@ class PlanLimits
         return $this->activeAccountsCount($workspace) < $maxAccounts;
     }
 
+    public function canAddContent(Workspace $workspace): bool
+    {
+        $maxContents = $workspace->plan?->max_contents;
+
+        if ($maxContents === null) {
+            return true;
+        }
+
+        return $this->activeContentsCount($workspace) < $maxContents;
+    }
+
     public function accountLimitMessage(Workspace $workspace): string
     {
         $planName = $workspace->plan?->name ?? 'Starter';
         $maxAccounts = $workspace->plan?->max_accounts ?? 3;
 
         return "Paket {$planName} sampai {$maxAccounts} akun. Hubungi admin untuk upgrade ke Pro.";
+    }
+
+    public function contentLimitMessage(Workspace $workspace): string
+    {
+        $planName = $workspace->plan?->name ?? 'Starter';
+        $maxContents = $workspace->plan?->max_contents ?? 150;
+
+        return "Paket {$planName} sampai {$maxContents} konten aktif. Hubungi admin untuk upgrade ke Pro.";
     }
 
     /**

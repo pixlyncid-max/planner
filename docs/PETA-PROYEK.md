@@ -10,3 +10,4 @@ Panduan singkat lokasi file berdasarkan fitur (dalam bahasa sehari-hari):
 - Kalau mau ubah pengelolaan akun media sosial (tambah, ubah, arsipkan), buka `app/Features/Accounts/` dan `resources/js/features/accounts/components/AccountsTab.tsx`.
 - Kalau mau ubah pengelolaan pilar konten (tambah, ubah, arsipkan), buka `app/Features/Pillars/` dan `resources/js/features/pillars/components/PillarsTab.tsx`.
 - Kalau mau ubah halaman Pengaturan, profil, ganti sandi, dan halaman wajib ganti sandi, buka `app/Features/Settings/`, `resources/js/Pages/Settings/Index.tsx`, dan `resources/js/Pages/Auth/ForcePasswordChange.tsx`.
+- Kalau mau ubah Content Planner (tabel, papan, form konten, aturan pindah status, urungkan hapus), buka `app/Features/Contents/`, `resources/js/features/contents/`, dan `resources/js/Pages/Planner/Index.tsx`.

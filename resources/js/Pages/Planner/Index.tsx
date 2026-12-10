@@ -1,308 +1,359 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { X } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { AccountModal } from '@/Components/domain/AccountModal';
-import { BoardView } from '@/Components/domain/BoardView';
 import { CalendarView } from '@/Components/domain/CalendarView';
-import { ContentSlideOver } from '@/Components/domain/ContentSlideOver';
-import { PillarChip } from '@/Components/domain/PillarChip';
-import { StatusChip } from '@/Components/domain/StatusChip';
-import { TableView } from '@/Components/domain/TableView';
-import { Chip } from '@/Components/ui/Chip';
+import { Button } from '@/Components/ui/Button';
+import { Dropdown } from '@/Components/ui/Dropdown';
 import { EmptyState } from '@/Components/ui/EmptyState';
+import { Input } from '@/Components/ui/Input';
+import { Tabs } from '@/Components/ui/Tabs';
+import type { TabItem } from '@/Components/ui/Tabs';
 import { Toast } from '@/Components/ui/Toast';
-import type { ToastVariant } from '@/Components/ui/Toast';
-import { AppLayout } from '@/Layouts/AppLayout';
-import { usePlannerQuery } from '@/hooks/usePlannerQuery';
-import type { PlannerFilters } from '@/hooks/usePlannerQuery';
+import type { ToastAction, ToastVariant } from '@/Components/ui/Toast';
+import { ContentFormSlideOver } from '@/features/contents/components/ContentFormSlideOver';
+import { ContentsBoard } from '@/features/contents/components/ContentsBoard';
+import { ContentsTable } from '@/features/contents/components/ContentsTable';
+import { CustomerAppLayout } from '@/Layouts/CustomerAppLayout';
 import type { PageProps } from '@/types';
 import type {
     ContentItem,
+    ContentSortField,
     ContentStatusValue,
     PillarItem,
-    SidebarAccount,
+    PlannerView,
+    SortDirection,
     StatusSummary,
 } from '@/types/domain';
-
-interface ActivePillarFilter {
-    id: number | 'none';
-    name: string;
-    color: string;
-}
 
 interface PlannerIndexProps {
     activeAccountId: number | null;
     activeStatus: ContentStatusValue | null;
-    activePillar: ActivePillarFilter | null;
+    activeType?: string | null;
+    activePillar?: PillarItem | { id: 'none'; name: string; color: string } | null;
     activeMonth: string;
-    activeMonthFilter: string | null;
+    activeMonthFilter?: string | null;
     contents: ContentItem[];
-    unscheduledContents: ContentItem[];
+    unscheduledContents?: ContentItem[];
     statusSummaries: StatusSummary[];
     pillars: PillarItem[];
-    filters: PlannerFilters;
+    canAddContent?: boolean;
+    contentLimitMessage?: string;
+    filters: {
+        view: PlannerView;
+        q: string;
+        sort: ContentSortField;
+        dir: SortDirection;
+    };
+}
+
+const VIEW_TABS: TabItem<PlannerView>[] = [
+    { id: 'table', label: 'Tabel' },
+    { id: 'board', label: 'Papan' },
+];
+
+const STATUS_OPTIONS = [
+    { value: '', label: 'Semua status' },
+    { value: 'idea', label: 'Ide' },
+    { value: 'production', label: 'Produksi' },
+    { value: 'review', label: 'Review' },
+    { value: 'scheduled', label: 'Terjadwal' },
+    { value: 'published', label: 'Terbit' },
+];
+
+const TYPE_OPTIONS = [
+    { value: '', label: 'Semua tipe' },
+    { value: 'reels', label: 'Reels' },
+    { value: 'carousel', label: 'Carousel' },
+    { value: 'feed', label: 'Feed' },
+    { value: 'story', label: 'Story' },
+    { value: 'video', label: 'Video' },
+    { value: 'thread', label: 'Thread' },
+];
+
+function viewToQueryParam(view: PlannerView): string | null {
+    if (view === 'board') {
+        return 'papan';
+    }
+    if (view === 'calendar') {
+        return 'kalender';
+    }
+    return 'tabel';
 }
 
 export default function Index({
     activeAccountId,
     activeStatus,
-    activePillar,
+    activeType = null,
+    activePillar = null,
     activeMonth,
-    activeMonthFilter,
     contents,
-    unscheduledContents,
-    statusSummaries,
+    unscheduledContents = [],
     pillars,
+    canAddContent = true,
+    contentLimitMessage = '',
     filters,
 }: PlannerIndexProps) {
-    const { accounts, totalContentCount, flash } = usePage<PageProps>().props;
-    const {
-        searchQuery,
-        setSearchQuery,
-        selectAccount,
-        selectStatus,
-        clearPillar,
-        clearMonthFilter,
-        changeView,
-        changeMonth,
-        toggleSort,
-    } = usePlannerQuery(
-        activeAccountId,
-        activeStatus,
-        activePillar?.id ?? null,
-        activeMonth,
-        activeMonthFilter,
-        filters,
-    );
+    const { accounts, flash, subscription } = usePage<PageProps>().props;
+    const isReadOnly = Boolean(subscription?.isReadOnly);
 
-    const [accountModalOpen, setAccountModalOpen] = useState(false);
-    const [editingAccount, setEditingAccount] = useState<SidebarAccount | null>(null);
-    const [slideOverOpen, setSlideOverOpen] = useState(false);
-    const [editingContentId, setEditingContentId] = useState<number | null>(null);
+    const [search, setSearch] = useState(filters.q);
+    const [slideOpen, setSlideOpen] = useState(false);
+    const [selectedContent, setSelectedContent] = useState<ContentItem | null>(null);
     const [defaultStatus, setDefaultStatus] = useState<ContentStatusValue>('idea');
-    const [defaultPublishAt, setDefaultPublishAt] = useState('');
-
-    const editingContent =
-        editingContentId !== null
-            ? (contents.find((c) => c.id === editingContentId) ??
-                unscheduledContents.find((c) => c.id === editingContentId) ??
-                null)
-            : null;
     const [toast, setToast] = useState<{
         message: string;
         variant: ToastVariant;
+        action?: ToastAction;
     } | null>(null);
 
     useEffect(() => {
+        setSearch(filters.q);
+    }, [filters.q]);
+
+    useEffect(() => {
         if (flash?.success) {
-            setToast({ message: flash.success, variant: 'default' });
+            const deletedId = flash.deletedContentId;
+            setToast({
+                message: flash.success,
+                variant: 'default',
+                action: deletedId
+                    ? {
+                          label: 'Urungkan',
+                          onClick: () =>
+                              router.post(
+                                  `/contents/${deletedId}/restore`,
+                                  {},
+                                  { preserveScroll: true },
+                              ),
+                      }
+                    : undefined,
+            });
         } else if (flash?.error) {
             setToast({ message: flash.error, variant: 'error' });
         }
-    }, [flash?.success, flash?.error]);
+    }, [flash?.success, flash?.error, flash?.deletedContentId]);
 
-    const selectedAccount = accounts.find((a) => a.id === activeAccountId) ?? null;
-    const pageTitle = selectedAccount ? selectedAccount.name : 'Semua konten';
+    const navigateWithQuery = (updates: Record<string, string | null>) => {
+        const url = new URL(window.location.href);
+        Object.entries(updates).forEach(([key, val]) => {
+            if (val === null || val === '') {
+                url.searchParams.delete(key);
+            } else {
+                url.searchParams.set(key, val);
+            }
+        });
 
-    const handleOpenNewAccount = () => {
-        setEditingAccount(null);
-        setAccountModalOpen(true);
-    };
-
-    const handleOpenEditAccount = (account: SidebarAccount) => {
-        setEditingAccount(account);
-        setAccountModalOpen(true);
-    };
-
-    const handleArchiveAccount = (account: SidebarAccount) => {
-        router.post(
-            `/accounts/${account.id}/archive`,
+        router.get(
+            `${url.pathname}${url.search}`,
             {},
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    if (activeAccountId === account.id) {
-                        selectAccount(null);
-                    }
-                },
-            },
+            { preserveState: true, preserveScroll: true },
         );
     };
 
-    const handleOpenNewContent = (
-        status: ContentStatusValue = 'idea',
-        publishAt = '',
-    ) => {
-        setEditingContentId(null);
+    useEffect(() => {
+        const timer = window.setTimeout(() => {
+            if (search.trim() !== filters.q.trim()) {
+                navigateWithQuery({ q: search.trim() || null });
+            }
+        }, 250);
+
+        return () => window.clearTimeout(timer);
+    }, [search, filters.q]);
+
+    const handleSortChange = (field: ContentSortField) => {
+        const nextDir: SortDirection =
+            filters.sort === field && filters.dir === 'asc' ? 'desc' : 'asc';
+        navigateWithQuery({ sort: field, dir: nextDir });
+    };
+
+    const openCreate = (status: ContentStatusValue = 'idea') => {
+        if (!canAddContent) {
+            setToast({
+                message: contentLimitMessage || 'Batas konten paket tercapai.',
+                variant: 'error',
+            });
+            return;
+        }
+
+        setSelectedContent(null);
         setDefaultStatus(status);
-        setDefaultPublishAt(publishAt);
-        setSlideOverOpen(true);
+        setSlideOpen(true);
     };
 
-    const handleSelectContent = (content: ContentItem) => {
-        setEditingContentId(content.id);
-        setSlideOverOpen(true);
+    const openEdit = (content: ContentItem) => {
+        setSelectedContent(content);
+        setSlideOpen(true);
     };
 
-    const emptyMessage =
-        filters.q !== ''
-            ? `Tidak ada konten yang cocok dengan '${filters.q}'. Coba kata lain atau hapus filter.`
-            : 'Belum ada konten di akun ini. Klik Konten baru untuk mulai.';
+    const pillarOptions = [
+        { value: '', label: 'Semua pilar' },
+        ...pillars.map((pillar) => ({
+            value: String(pillar.id),
+            label: pillar.name,
+            leading: (
+                <span
+                    className="inline-block h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: pillar.color }}
+                    aria-hidden="true"
+                />
+            ),
+        })),
+        { value: 'none', label: 'Tanpa pilar' },
+    ];
+
+    const hasActiveFilter = Boolean(
+        activeAccountId || activeStatus || activeType || activePillar || filters.q,
+    );
 
     return (
         <>
-            <Head title={pageTitle} />
-            <AppLayout
-                title={pageTitle}
-                accounts={accounts}
-                totalContentCount={totalContentCount}
-                statusSummaries={statusSummaries}
+            <Head title="Content Planner" />
+            <CustomerAppLayout
+                title="Content Planner"
                 activeAccountId={activeAccountId}
-                activeStatus={activeStatus}
-                activeView={filters.view}
-                searchQuery={searchQuery}
-                onSelectAccount={selectAccount}
-                onSelectStatus={selectStatus}
-                onChangeView={changeView}
-                onSearchChange={setSearchQuery}
-                onNewContent={() => handleOpenNewContent('idea')}
-                onNewAccount={handleOpenNewAccount}
-                onEditAccount={handleOpenEditAccount}
-                onArchiveAccount={handleArchiveAccount}
+                headerActions={
+                    !isReadOnly ? (
+                        <Button variant="primary" onClick={() => openCreate('idea')}>
+                            <Plus className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                            <span>Konten baru</span>
+                        </Button>
+                    ) : undefined
+                }
             >
-                {(activeStatus || activePillar || activeMonthFilter) && (
-                    <div className="mb-4 flex flex-wrap items-center gap-3">
-                        {activeStatus && (
-                            <div className="flex items-center gap-1.5">
-                                <span className="text-[12px] text-[var(--text-muted)]">
-                                    Status:
-                                </span>
-                                <StatusChip status={activeStatus} />
-                                <button
-                                    type="button"
-                                    onClick={() => selectStatus(null)}
-                                    aria-label="Hapus filter status"
-                                    className="inline-flex h-5 w-5 items-center justify-center rounded-[var(--r-xs)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
-                                >
-                                    <X className="h-3.5 w-3.5" strokeWidth={1.5} />
-                                </button>
-                            </div>
-                        )}
-                        {activePillar && (
-                            <div className="flex items-center gap-1.5">
-                                <span className="text-[12px] text-[var(--text-muted)]">
-                                    Pilar:
-                                </span>
-                                <PillarChip
-                                    name={activePillar.name}
-                                    color={activePillar.color}
-                                />
-                                <button
-                                    type="button"
-                                    onClick={clearPillar}
-                                    aria-label="Hapus filter pilar"
-                                    className="inline-flex h-5 w-5 items-center justify-center rounded-[var(--r-xs)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
-                                >
-                                    <X className="h-3.5 w-3.5" strokeWidth={1.5} />
-                                </button>
-                            </div>
-                        )}
-                        {activeMonthFilter && (
-                            <div className="flex items-center gap-1.5">
-                                <span className="text-[12px] text-[var(--text-muted)]">
-                                    Bulan:
-                                </span>
-                                <Chip color="var(--text-muted)">{activeMonthFilter}</Chip>
-                                <button
-                                    type="button"
-                                    onClick={clearMonthFilter}
-                                    aria-label="Hapus filter bulan"
-                                    className="inline-flex h-5 w-5 items-center justify-center rounded-[var(--r-xs)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
-                                >
-                                    <X className="h-3.5 w-3.5" strokeWidth={1.5} />
-                                </button>
-                            </div>
-                        )}
-                    </div>
-                )}
-
-                {filters.view === 'board' ? (
-                    contents.length === 0 && filters.q !== '' ? (
-                        <EmptyState
-                            message={emptyMessage}
-                            actionLabel="Hapus pencarian"
-                            onAction={() => setSearchQuery('')}
+                <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
+                        <Tabs
+                            items={VIEW_TABS}
+                            value={filters.view === 'calendar' ? 'table' : filters.view}
+                            onChange={(nextView) =>
+                                navigateWithQuery({ tampilan: viewToQueryParam(nextView) })
+                            }
+                            ariaLabel="Tampilan Content Planner"
                         />
-                    ) : (
-                        <BoardView
+
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Dropdown
+                                ariaLabel="Filter status"
+                                options={STATUS_OPTIONS}
+                                value={activeStatus ?? ''}
+                                onChange={(val) => navigateWithQuery({ status: val || null })}
+                            />
+                            <Dropdown
+                                ariaLabel="Filter pilar"
+                                options={pillarOptions}
+                                value={activePillar ? String(activePillar.id) : ''}
+                                onChange={(val) => navigateWithQuery({ pilar: val || null })}
+                            />
+                            <Dropdown
+                                ariaLabel="Filter tipe konten"
+                                options={TYPE_OPTIONS}
+                                value={activeType ?? ''}
+                                onChange={(val) => navigateWithQuery({ tipe: val || null })}
+                            />
+                            <div className="w-full sm:w-[220px]">
+                                <Input
+                                    type="search"
+                                    isSearch
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    onClear={() => setSearch('')}
+                                    placeholder="Cari judul atau copywriting"
+                                    aria-label="Cari konten"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    {filters.view === 'calendar' ? (
+                        <CalendarView
+                            activeMonth={activeMonth}
                             contents={contents}
-                            onSelectContent={handleSelectContent}
-                            onAddWithStatus={(status) => handleOpenNewContent(status)}
-                            onMoveError={(message) =>
+                            unscheduledContents={unscheduledContents}
+                            onChangeMonth={(month: string) => navigateWithQuery({ bulan: month })}
+                            onSelectContent={openEdit}
+                            onAddAtDate={() => {
+                                if (!isReadOnly) {
+                                    openCreate('idea');
+                                }
+                            }}
+                            onRescheduleError={(message: string) =>
                                 setToast({ message, variant: 'error' })
                             }
                         />
-                    )
-                ) : filters.view === 'calendar' ? (
-                    <CalendarView
-                        activeMonth={activeMonth}
-                        contents={contents}
-                        unscheduledContents={unscheduledContents}
-                        onChangeMonth={changeMonth}
-                        onAddAtDate={(isoDate) => handleOpenNewContent('idea', isoDate)}
-                        onSelectContent={handleSelectContent}
-                        onRescheduleError={(message) =>
-                            setToast({ message, variant: 'error' })
-                        }
-                    />
-                ) : contents.length === 0 ? (
-                    <EmptyState
-                        message={emptyMessage}
-                        actionLabel={filters.q !== '' ? 'Hapus pencarian' : 'Konten baru'}
-                        onAction={() => {
-                            if (filters.q !== '') {
-                                setSearchQuery('');
-                            } else {
-                                handleOpenNewContent('idea');
-                            }
-                        }}
-                    />
-                ) : (
-                    <TableView
-                        contents={contents}
-                        selectedContentId={slideOverOpen ? (editingContent?.id ?? null) : null}
-                        sort={filters.sort}
-                        direction={filters.dir}
-                        onSortChange={toggleSort}
-                        onSelectContent={handleSelectContent}
+                    ) : filters.view === 'board' ? (
+                        <ContentsBoard
+                            contents={contents}
+                            isReadOnly={isReadOnly}
+                            onSelect={openEdit}
+                            onQuickAdd={(status) => openCreate(status)}
+                            onMoveError={(message) => setToast({ message, variant: 'error' })}
+                        />
+                    ) : contents.length === 0 ? (
+                        <div className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)]">
+                            <EmptyState
+                                message={
+                                    hasActiveFilter
+                                        ? `Tidak ada hasil${filters.q ? ` untuk '${filters.q}'` : ''}. Coba kata lain atau hapus filter.`
+                                        : 'Belum ada konten. Klik Konten baru untuk mulai.'
+                                }
+                                actionLabel={
+                                    hasActiveFilter
+                                        ? 'Hapus filter'
+                                        : isReadOnly
+                                          ? undefined
+                                          : 'Konten baru'
+                                }
+                                onAction={
+                                    hasActiveFilter
+                                        ? () =>
+                                              navigateWithQuery({
+                                                  akun: null,
+                                                  status: null,
+                                                  pilar: null,
+                                                  tipe: null,
+                                                  q: null,
+                                              })
+                                        : isReadOnly
+                                          ? undefined
+                                          : () => openCreate('idea')
+                                }
+                            />
+                        </div>
+                    ) : (
+                        <ContentsTable
+                            contents={contents}
+                            selectedContentId={selectedContent?.id ?? null}
+                            sort={filters.sort}
+                            direction={filters.dir}
+                            onSortChange={handleSortChange}
+                            onSelect={openEdit}
+                        />
+                    )}
+                </div>
+
+                <ContentFormSlideOver
+                    isOpen={slideOpen}
+                    content={selectedContent}
+                    defaultAccountId={activeAccountId}
+                    defaultStatus={defaultStatus}
+                    accounts={accounts}
+                    pillars={pillars}
+                    isReadOnly={isReadOnly}
+                    onClose={() => setSlideOpen(false)}
+                    onToast={(message, variant = 'default') =>
+                        setToast({ message, variant })
+                    }
+                />
+
+                {toast && (
+                    <Toast
+                        message={toast.message}
+                        variant={toast.variant}
+                        action={toast.action}
+                        onDismiss={() => setToast(null)}
                     />
                 )}
-            </AppLayout>
-
-            <AccountModal
-                isOpen={accountModalOpen}
-                account={editingAccount}
-                onClose={() => setAccountModalOpen(false)}
-            />
-
-            <ContentSlideOver
-                isOpen={slideOverOpen}
-                content={editingContent}
-                accounts={accounts}
-                pillars={pillars}
-                defaultAccountId={activeAccountId}
-                defaultStatus={defaultStatus}
-                defaultPublishAt={defaultPublishAt}
-                onClose={() => setSlideOverOpen(false)}
-            />
-
-            {toast && (
-                <Toast
-                    message={toast.message}
-                    variant={toast.variant}
-                    onDismiss={() => setToast(null)}
-                />
-            )}
+            </CustomerAppLayout>
         </>
     );
 }

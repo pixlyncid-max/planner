@@ -1,6 +1,7 @@
 <?php
 
 use App\Features\Accounts\Controllers\AccountController as FeatureAccountController;
+use App\Features\Contents\Controllers\ContentController as FeatureContentController;
 use App\Features\Pillars\Controllers\PillarController as FeaturePillarController;
 use App\Features\Settings\Controllers\ProfileController;
 use App\Features\Settings\Controllers\SettingsController as FeatureSettingsController;
@@ -8,7 +9,6 @@ use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\ChecklistItemController;
 use App\Http\Controllers\ChecklistTemplateController;
-use App\Http\Controllers\ContentController;
 use App\Http\Controllers\DataController;
 use App\Http\Controllers\PillarController;
 use App\Http\Controllers\ThemePreferenceController;
@@ -73,19 +73,20 @@ Route::middleware('auth')->group(function () {
             ]);
         })->name('reports.index');
         Route::get('/pemberitahuan', fn () => Inertia::render('Notifications/Index'))->name('notifications.index');
-        Route::get('/konten', [ContentController::class, 'index'])->name('content.index');
+        Route::get('/konten', [FeatureContentController::class, 'index'])->name('content.index');
         Route::get('/pilar', [PillarController::class, 'index'])->name('pillars.index');
         Route::get('/pengaturan', [FeatureSettingsController::class, 'index'])->name('settings.index');
         Route::get('/data/export/json', [DataController::class, 'exportJson'])->name('data.export.json');
         Route::get('/data/export/csv', [DataController::class, 'exportCsv'])->name('data.export.csv');
 
         Route::middleware(EnsureActiveSubscription::class)->group(function () {
-            Route::post('/contents', [ContentController::class, 'store'])->name('contents.store');
-            Route::put('/contents/{content}', [ContentController::class, 'update'])->name('contents.update');
-            Route::patch('/contents/{content}/move', [ContentController::class, 'move'])->name('contents.move');
-            Route::patch('/contents/{content}/reschedule', [ContentController::class, 'reschedule'])->name('contents.reschedule');
-            Route::delete('/contents/{content}', [ContentController::class, 'destroy'])->name('contents.destroy');
-            Route::post('/contents/{content}/duplicate', [ContentController::class, 'duplicate'])->name('contents.duplicate');
+            Route::post('/contents', [FeatureContentController::class, 'store'])->name('contents.store');
+            Route::put('/contents/{content}', [FeatureContentController::class, 'update'])->name('contents.update');
+            Route::patch('/contents/{content}/move', [FeatureContentController::class, 'move'])->name('contents.move');
+            Route::patch('/contents/{content}/reschedule', [FeatureContentController::class, 'reschedule'])->name('contents.reschedule');
+            Route::delete('/contents/{content}', [FeatureContentController::class, 'destroy'])->name('contents.destroy');
+            Route::post('/contents/{contentId}/restore', [FeatureContentController::class, 'restore'])->name('contents.restore');
+            Route::post('/contents/{content}/duplicate', [FeatureContentController::class, 'duplicate'])->name('contents.duplicate');
 
             Route::post('/contents/{content}/checklist', [ChecklistItemController::class, 'store'])->name('contents.checklist.store');
             Route::patch('/contents/{content}/checklist/reorder', [ChecklistItemController::class, 'reorder'])->name('contents.checklist.reorder');

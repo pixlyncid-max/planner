@@ -140,6 +140,8 @@ class Content extends Model
 
         return $query->where(function (Builder $subQuery) use ($pattern) {
             $subQuery->where('title', 'like', $pattern)
+                ->orWhere('hook_text', 'like', $pattern)
+                ->orWhere('body_copy', 'like', $pattern)
                 ->orWhere('caption', 'like', $pattern)
                 ->orWhere('production_notes', 'like', $pattern);
         });

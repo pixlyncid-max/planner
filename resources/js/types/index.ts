@@ -22,6 +22,7 @@ export interface SubscriptionStatus {
 export interface FlashMessages {
     success?: string | null;
     error?: string | null;
+    deletedContentId?: number | null;
 }
 
 export interface BackupStatus {

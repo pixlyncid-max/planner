@@ -80,6 +80,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
+                'deletedContentId' => fn () => $request->session()->get('deleted_content_id'),
             ],
             'backupStatus' => fn () => $user ? $this->resolveBackupStatus() : null,
         ];
