@@ -4,12 +4,14 @@ import {
     KeyboardSensor,
     PointerSensor,
     closestCorners,
+    pointerWithin,
     useDroppable,
     useSensor,
     useSensors,
 } from '@dnd-kit/core';
 import type {
     Announcements,
+    CollisionDetection,
     DragEndEvent,
     DragOverEvent,
     DragStartEvent,
@@ -144,7 +146,7 @@ function BoardColumn({
             >
                 <div
                     ref={setNodeRef}
-                    className={`flex min-h-[160px] flex-1 flex-col gap-2 rounded-[var(--r-md)] p-1 transition-colors duration-[var(--dur-fast)] ${
+                    className={`flex min-h-[420px] flex-1 flex-col gap-2 rounded-[var(--r-md)] p-1.5 transition-colors duration-[var(--dur-fast)] ${
                         isDropTarget
                             ? 'border border-dashed border-[var(--border-strong)] bg-[color-mix(in_srgb,var(--surface)_50%,transparent)]'
                             : 'border border-transparent'
@@ -258,6 +260,14 @@ export function BoardView({
         },
     };
 
+    const collisionDetection: CollisionDetection = (args) => {
+        const pointerCollisions = pointerWithin(args);
+        if (pointerCollisions.length > 0) {
+            return pointerCollisions;
+        }
+        return closestCorners(args);
+    };
+
     const handleDragStart = (event: DragStartEvent) => {
         snapshotRef.current = items;
         setActiveId(Number(event.active.id));
@@ -321,15 +331,36 @@ export function BoardView({
         }
 
         const columnItems = grouped[targetCol];
-        const oldIndex = columnItems.findIndex((item) => item.id === draggedId);
-        const newIndex = isColumnId(over.id)
-            ? columnItems.length - 1
-            : columnItems.findIndex((item) => item.id === Number(over.id));
+        const existsInTarget = columnItems.some((item) => item.id === draggedId);
+        const draggedItem = items.find((item) => item.id === draggedId);
 
-        const reordered =
-            oldIndex !== -1 && newIndex !== -1 && oldIndex !== newIndex
-                ? arrayMove(columnItems, oldIndex, newIndex)
-                : columnItems;
+        if (!draggedItem) {
+            setItems(snapshotRef.current);
+            return;
+        }
+
+        let reordered: ContentItem[];
+        if (existsInTarget) {
+            const oldIndex = columnItems.findIndex((item) => item.id === draggedId);
+            const newIndex = isColumnId(over.id)
+                ? columnItems.length - 1
+                : columnItems.findIndex((item) => item.id === Number(over.id));
+
+            reordered =
+                oldIndex !== -1 && newIndex !== -1 && oldIndex !== newIndex
+                    ? arrayMove(columnItems, oldIndex, newIndex)
+                    : columnItems;
+        } else {
+            const insertIndex = isColumnId(over.id)
+                ? columnItems.length
+                : columnItems.findIndex((item) => item.id === Number(over.id));
+            const safeIndex = insertIndex >= 0 ? insertIndex : columnItems.length;
+            reordered = [
+                ...columnItems.slice(0, safeIndex),
+                { ...draggedItem, status: targetCol },
+                ...columnItems.slice(safeIndex),
+            ];
+        }
 
         const targetPosition = Math.max(
             1,
@@ -390,7 +421,7 @@ export function BoardView({
     return (
         <DndContext
             sensors={sensors}
-            collisionDetection={closestCorners}
+            collisionDetection={collisionDetection}
             accessibility={{ announcements }}
             onDragStart={handleDragStart}
             onDragOver={handleDragOver}
