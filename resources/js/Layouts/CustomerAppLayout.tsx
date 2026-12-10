@@ -46,11 +46,11 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
+    { href: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard, matchPrefix: '/dashboard' },
     { href: '/pengaturan?bagian=akun', label: 'Akun media sosial', Icon: AtSign, matchPrefix: '/pengaturan', bagian: 'akun' },
     { href: '/calendar', label: 'Calendar', Icon: Calendar, matchPrefix: '/calendar' },
     { href: '/tugas', label: 'Checklist To Do', Icon: CheckSquare, matchPrefix: '/tugas' },
     { href: '/konten', label: 'Content Planner', Icon: LayoutList, matchPrefix: '/konten' },
-    { href: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard, matchPrefix: '/dashboard' },
     { href: '/pengaturan', label: 'Pengaturan', Icon: Settings, matchPrefix: '/pengaturan' },
     { href: '/pengaturan?bagian=pilar', label: 'Pilar konten', Icon: Layers, matchPrefix: '/pengaturan', bagian: 'pilar' },
     { href: '/report', label: 'Report', Icon: BarChart3, matchPrefix: '/report' },
