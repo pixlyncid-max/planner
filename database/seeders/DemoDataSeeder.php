@@ -2,250 +2,182 @@
 
 namespace Database\Seeders;
 
+use App\Actions\Users\ProvisionUserDefaults;
+use App\Enums\BillingCycle;
 use App\Enums\ContentFormat;
 use App\Enums\ContentStatus;
+use App\Enums\ContentType;
+use App\Enums\PlanCode;
 use App\Enums\Platform;
-use App\Enums\SubscriptionPlan;
-use App\Enums\UserRole;
+use App\Enums\Role;
+use App\Enums\TaskStatus;
+use App\Enums\ThemePreference;
+use App\Enums\WorkspaceStatus;
 use App\Models\Account;
-use App\Models\ChecklistItem;
-use App\Models\ChecklistTemplate;
 use App\Models\Content;
 use App\Models\Pillar;
+use App\Models\Plan;
+use App\Models\Report;
+use App\Models\SubscriptionPeriod;
+use App\Models\Task;
 use App\Models\User;
+use App\Models\Workspace;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DemoDataSeeder extends Seeder
 {
-    /**
-     * Seed prototype demo data: 3 accounts, 5 pillars, checklist templates, and 7 contents.
-     */
     public function run(): void
     {
-        $demoUser = User::updateOrCreate(
-            ['email' => 'user@contentplanner.local'],
-            [
-                'name' => 'Kopi Senja Team',
-                'password' => 'password',
-                'role' => UserRole::User,
-                'subscription_plan' => SubscriptionPlan::Monthly,
-                'subscription_ends_at' => now()->addMonth(),
+        $proPlan = Plan::query()->where('code', PlanCode::Pro->value)->first()
+            ?? Plan::factory()->create(['code' => PlanCode::Pro, 'name' => 'Pro']);
+
+        $owner = User::query()->where('email', 'demo@planner.local')->first();
+
+        if ($owner === null) {
+            $workspace = Workspace::create([
+                'name' => 'Demo Studio Pro',
+                'plan_id' => $proPlan->id,
+                'billing_cycle' => BillingCycle::Monthly,
+                'status' => WorkspaceStatus::Active,
+                'expires_on' => now()->addMonths(2)->toDateString(),
+            ]);
+
+            $owner = User::create([
+                'workspace_id' => $workspace->id,
+                'name' => 'Demo Owner',
+                'email' => 'demo@planner.local',
+                'password' => Hash::make('password'),
+                'role' => Role::Owner,
                 'is_active' => true,
+                'theme_preference' => ThemePreference::Dark,
+                'email_verified_at' => now(),
+            ]);
+
+            SubscriptionPeriod::create([
+                'workspace_id' => $workspace->id,
+                'plan_id' => $proPlan->id,
+                'billing_cycle' => BillingCycle::Monthly,
+                'months' => 2,
+                'starts_on' => now()->toDateString(),
+                'ends_on' => now()->addMonths(2)->toDateString(),
+                'created_at' => now(),
+            ]);
+        } else {
+            $workspace = $owner->workspace;
+        }
+
+        User::firstOrCreate(
+            ['email' => 'member@planner.local'],
+            [
+                'workspace_id' => $workspace->id,
+                'name' => 'Demo Member',
+                'password' => Hash::make('password'),
+                'role' => Role::Member,
+                'is_active' => true,
+                'theme_preference' => ThemePreference::Dark,
                 'email_verified_at' => now(),
             ],
         );
 
-        $this->seedChecklistTemplates($demoUser->id);
+        app(ProvisionUserDefaults::class)->handle($owner);
 
-        if (Account::query()->forUser($demoUser->id)->exists() || Content::query()->forUser($demoUser->id)->exists()) {
-            return;
-        }
-
-        $kopiIg = Account::create([
-            'user_id' => $demoUser->id,
-            'name' => 'Kopi Senja',
-            'platform' => Platform::Instagram,
-            'color' => '#e8883a',
-            'weekly_target' => 3,
-            'sort_order' => 1,
-        ]);
-
-        $kopiTiktok = Account::create([
-            'user_id' => $demoUser->id,
-            'name' => 'Kopi Senja',
-            'platform' => Platform::Tiktok,
-            'color' => '#9b6ee8',
-            'weekly_target' => 3,
-            'sort_order' => 2,
-        ]);
-
-        $studioRina = Account::create([
-            'user_id' => $demoUser->id,
-            'name' => 'Studio Rina',
-            'platform' => Platform::Linkedin,
-            'color' => '#4a86f0',
-            'weekly_target' => 3,
-            'sort_order' => 3,
-        ]);
-
-        $pillars = [
-            'Promosi' => Pillar::firstOrCreate(['user_id' => $demoUser->id, 'name' => 'Promosi'], ['color' => '#e8883a']),
-            'Edukasi' => Pillar::firstOrCreate(['user_id' => $demoUser->id, 'name' => 'Edukasi'], ['color' => '#4a86f0']),
-            'Portofolio' => Pillar::firstOrCreate(['user_id' => $demoUser->id, 'name' => 'Portofolio'], ['color' => '#9b6ee8']),
-            'Personal' => Pillar::firstOrCreate(['user_id' => $demoUser->id, 'name' => 'Personal'], ['color' => '#2fb5a8']),
-            'Tren' => Pillar::firstOrCreate(['user_id' => $demoUser->id, 'name' => 'Tren'], ['color' => '#d9b13b']),
+        $accountsData = [
+            ['name' => 'Kopi Senja', 'platform' => Platform::Instagram, 'color' => '#e8883a', 'weekly_target' => 3, 'monthly_target' => 12, 'sort_order' => 1],
+            ['name' => 'Kopi Senja', 'platform' => Platform::Tiktok, 'color' => '#9b6ee8', 'weekly_target' => 3, 'monthly_target' => 12, 'sort_order' => 2],
+            ['name' => 'Studio Rina', 'platform' => Platform::Linkedin, 'color' => '#4a86f0', 'weekly_target' => 3, 'monthly_target' => 12, 'sort_order' => 3],
         ];
 
-        $items = [
-            [
-                'account_id' => $kopiIg->id,
-                'pillar_id' => $pillars['Promosi']->id,
-                'title' => 'Menu baru bulan ini',
-                'format' => ContentFormat::Carousel,
-                'status' => ContentStatus::Published,
-                'publish_at' => '2026-12-08 00:00:00',
-                'caption' => 'Kenalkan tiga menu musiman Desember di Kopi Senja, mulai dari Es Kopi Gula Aren Rempah hingga Matcha Oat.',
-                'production_notes' => 'Gunakan foto produk dengan pencahayaan hangat.',
-            ],
-            [
-                'account_id' => $kopiIg->id,
-                'pillar_id' => $pillars['Edukasi']->id,
-                'title' => 'Behind the scene roasting biji',
-                'format' => ContentFormat::Reels,
-                'status' => ContentStatus::Scheduled,
-                'publish_at' => '2026-12-11 00:00:00',
-                'caption' => 'Proses roasting batch pagi untuk menjaga aroma dan rasa biji arabika pilihan kami.',
-                'production_notes' => 'Ambil close-up biji kopi saat first crack.',
-            ],
-            [
-                'account_id' => $kopiTiktok->id,
-                'pillar_id' => $pillars['Edukasi']->id,
-                'title' => 'Tips seduh V60 di rumah',
-                'format' => ContentFormat::Video,
-                'status' => ContentStatus::Review,
-                'publish_at' => '2026-12-12 00:00:00',
-                'caption' => 'Rasio 1:15 dan suhu air 92 derajat untuk hasil seduh V60 yang bersih dan manis.',
-                'production_notes' => 'Tambahkan takarir langkah dan rasio di layar.',
-            ],
-            [
-                'account_id' => $kopiIg->id,
-                'pillar_id' => $pillars['Promosi']->id,
-                'title' => 'Promo ngopi berdua',
-                'format' => ContentFormat::Feed,
-                'status' => ContentStatus::Production,
-                'publish_at' => '2026-12-13 00:00:00',
-                'caption' => null,
-                'production_notes' => 'Desain poster promo akhir pekan untuk dua cangkir.',
-            ],
-            [
-                'account_id' => $studioRina->id,
-                'pillar_id' => $pillars['Portofolio']->id,
-                'title' => 'Studi kasus: rebranding UMKM',
-                'format' => ContentFormat::Carousel,
-                'status' => ContentStatus::Production,
-                'publish_at' => '2026-12-15 00:00:00',
-                'caption' => null,
-                'production_notes' => 'Sertakan perbandingan sebelum dan sesudah kemasan.',
-            ],
-            [
-                'account_id' => $studioRina->id,
-                'pillar_id' => $pillars['Personal']->id,
-                'title' => 'Lessons learned freelance 3 tahun',
-                'format' => ContentFormat::Thread,
-                'status' => ContentStatus::Idea,
-                'publish_at' => '2026-12-18 00:00:00',
-                'caption' => null,
-                'production_notes' => 'Fokus pada manajemen ekspektasi klien dan penetapan harga.',
-            ],
-            [
-                'account_id' => $kopiTiktok->id,
-                'pillar_id' => $pillars['Tren']->id,
-                'title' => 'Tren kopi 2027',
-                'format' => ContentFormat::Video,
-                'status' => ContentStatus::Idea,
-                'publish_at' => null,
-                'caption' => null,
-                'production_notes' => 'Riset tren minuman berbasis teh dan kopi fermentasi.',
-            ],
-        ];
-
-        $positions = [];
-
-        foreach ($items as $item) {
-            $statusKey = $item['status']->value;
-            $positions[$statusKey] = ($positions[$statusKey] ?? 0) + 1;
-
-            $content = Content::create([
-                ...$item,
-                'user_id' => $demoUser->id,
-                'board_position' => $positions[$statusKey],
-            ]);
-
-            $this->seedChecklistForContent($content);
-        }
-    }
-
-    private function seedChecklistTemplates(int $userId): void
-    {
-        if (ChecklistTemplate::query()->forUser($userId)->exists()) {
-            return;
+        $accounts = [];
+        foreach ($accountsData as $data) {
+            $accounts[] = Account::withoutGlobalScope('workspace')->firstOrCreate(
+                [
+                    'workspace_id' => $workspace->id,
+                    'name' => $data['name'],
+                    'platform' => $data['platform']->value,
+                ],
+                [
+                    'user_id' => $owner->id,
+                    'color' => $data['color'],
+                    'weekly_target' => $data['weekly_target'],
+                    'monthly_target' => $data['monthly_target'],
+                    'sort_order' => $data['sort_order'],
+                ],
+            );
         }
 
-        $templates = [
-            ContentFormat::Reels->value => [
-                'Tentukan hook 3 detik pertama',
-                'Siapkan shot list',
-                'Rekam video vertikal',
-                'Edit potongan dan teks',
-                'Pilih audio dan ekspor',
-            ],
-            ContentFormat::Carousel->value => [
-                'Tentukan topik dan alur slide',
-                'Tulis teks tiap slide',
-                'Desain visual slide',
-                'Cek keterbacaan di layar kecil',
-                'Ekspor seluruh slide',
-            ],
-            ContentFormat::Feed->value => [
-                'Siapkan foto atau ilustrasi utama',
-                'Atur komposisi dan warna',
-                'Tulis caption dan ajakan bertindak',
-                'Cek pratinjau grid',
-            ],
-            ContentFormat::Story->value => [
-                'Tentukan pesan singkat',
-                'Siapkan visual vertikal',
-                'Tambahkan stiker atau tautan',
-            ],
-            ContentFormat::Video->value => [
-                'Susun outline dan skrip',
-                'Siapkan pencahayaan dan audio',
-                'Rekam materi utama',
-                'Edit video dan takarir',
-                'Buat thumbnail dan judul',
-            ],
-            ContentFormat::Thread->value => [
-                'Tulis pembuka yang kuat',
-                'Rangkai poin utama berurutan',
-                'Sertakan contoh atau data',
-                'Periksa alur dan ejaan',
-            ],
-        ];
+        $pillars = Pillar::withoutGlobalScope('workspace')
+            ->where('workspace_id', $workspace->id)
+            ->get()
+            ->keyBy('name');
 
-        foreach ($templates as $format => $labels) {
-            foreach ($labels as $index => $label) {
-                ChecklistTemplate::create([
-                    'user_id' => $userId,
+        if (Content::withoutGlobalScope('workspace')->where('workspace_id', $workspace->id)->count() === 0) {
+            $prototypeContents = [
+                [$accounts[0]->id, 'Promosi', 'Menu baru bulan ini', ContentFormat::Carousel, ContentType::Carousel, ContentStatus::Published, '2026-12-08 10:00:00', 1],
+                [$accounts[0]->id, 'Edukasi', 'Behind the scene roasting biji', ContentFormat::Reels, ContentType::Reels, ContentStatus::Scheduled, '2026-12-11 10:00:00', 1],
+                [$accounts[1]->id, 'Edukasi', 'Tips seduh V60 di rumah', ContentFormat::Video, ContentType::Video, ContentStatus::Review, '2026-12-12 10:00:00', 1],
+                [$accounts[0]->id, 'Promosi', 'Promo ngopi berdua', ContentFormat::Feed, ContentType::Feed, ContentStatus::Production, '2026-12-13 10:00:00', 1],
+                [$accounts[2]->id, 'Portofolio', 'Studi kasus: rebranding UMKM', ContentFormat::Carousel, ContentType::Carousel, ContentStatus::Production, '2026-12-15 10:00:00', 2],
+                [$accounts[2]->id, 'Personal', 'Lessons learned freelance 3 tahun', ContentFormat::Thread, ContentType::Thread, ContentStatus::Idea, '2026-12-18 10:00:00', 1],
+                [$accounts[1]->id, 'Tren', 'Tren kopi 2027', ContentFormat::Video, ContentType::Video, ContentStatus::Idea, null, 2],
+            ];
+
+            $firstContent = null;
+            foreach ($prototypeContents as [$accountId, $pillarName, $title, $format, $contentType, $status, $publishAtRaw, $position]) {
+                $publishAt = $publishAtRaw ? CarbonImmutable::parse($publishAtRaw, config('app.timezone')) : null;
+
+                $created = Content::create([
+                    'workspace_id' => $workspace->id,
+                    'user_id' => $owner->id,
+                    'account_id' => $accountId,
+                    'pillar_id' => $pillars->get($pillarName)?->id,
+                    'title' => $title,
                     'format' => $format,
-                    'label' => $label,
-                    'sort_order' => $index + 1,
+                    'content_type' => $contentType,
+                    'status' => $status,
+                    'publish_at' => $publishAt,
+                    'publish_date' => $publishAt?->toDateString(),
+                    'publish_time' => $publishAt?->format('H:i:s'),
+                    'caption' => "Caption untuk {$title}",
+                    'board_position' => $position,
+                    'created_by' => $owner->id,
+                ]);
+
+                $firstContent ??= $created;
+            }
+
+            if ($firstContent !== null) {
+                Report::create([
+                    'workspace_id' => $workspace->id,
+                    'account_id' => $firstContent->account_id,
+                    'content_id' => $firstContent->id,
+                    'pillar_id' => $firstContent->pillar_id,
+                    'title' => $firstContent->title,
+                    'posted_date' => $firstContent->publish_date?->toDateString() ?? now()->toDateString(),
+                    'reach' => 1800,
+                    'impressions' => 2400,
+                    'likes' => 145,
+                    'comments' => 18,
+                    'shares' => 9,
+                    'saves' => 32,
+                    'engagement_rate' => 11.33,
+                    'created_by' => $owner->id,
                 ]);
             }
         }
-    }
 
-    private function seedChecklistForContent(Content $content): void
-    {
-        $templates = ChecklistTemplate::query()
-            ->where('user_id', $content->user_id)
-            ->where('format', $content->format)
-            ->orderBy('sort_order')
-            ->get();
-
-        $markAllDone = in_array($content->status, [
-            ContentStatus::Review,
-            ContentStatus::Scheduled,
-            ContentStatus::Published,
-        ], true);
-
-        foreach ($templates as $index => $template) {
-            $isDone = $markAllDone || ($content->status === ContentStatus::Production && $index < 2);
-
-            ChecklistItem::create([
-                'content_id' => $content->id,
-                'label' => $template->label,
-                'is_done' => $isDone,
-                'sort_order' => $template->sort_order,
+        if (Task::withoutGlobalScope('workspace')->where('workspace_id', $workspace->id)->count() === 0) {
+            Task::create([
+                'workspace_id' => $workspace->id,
+                'title' => 'Siapkan jadwal konten minggu depan',
+                'status' => TaskStatus::InProgress,
+                'start_date' => now()->toDateString(),
+                'end_date' => now()->addDays(4)->toDateString(),
+                'account_id' => $accounts[0]->id,
+                'assigned_to' => $owner->id,
+                'sort_order' => 1,
+                'created_by' => $owner->id,
             ]);
         }
     }

@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Enums\SubscriptionPlan;
+use App\Enums\BillingCycle;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -32,7 +32,7 @@ class UpdateUserRequest extends FormRequest
                 Rule::unique('users', 'email')->ignore($targetUser->id),
             ],
             'password' => ['nullable', 'string', 'min:8'],
-            'subscription_plan' => ['required', Rule::enum(SubscriptionPlan::class)],
+            'subscription_plan' => ['required', Rule::enum(BillingCycle::class)],
             'subscription_ends_at' => ['required', 'date'],
             'is_active' => ['required', 'boolean'],
         ];

@@ -110,7 +110,7 @@ class ContentTest extends TestCase
 
         $response->assertRedirect();
         $response->assertSessionHas('success', 'Konten dihapus');
-        $this->assertDatabaseMissing('contents', ['id' => $content->id]);
+        $this->assertSoftDeleted('contents', ['id' => $content->id]);
     }
 
     public function test_authenticated_user_can_duplicate_content(): void
@@ -136,7 +136,7 @@ class ContentTest extends TestCase
     public function test_demo_seeder_produces_expected_table_order_and_sidebar_status_counts(): void
     {
         $this->seed(DemoDataSeeder::class);
-        $demoUser = User::query()->where('email', 'user@contentplanner.local')->firstOrFail();
+        $demoUser = User::query()->where('email', 'demo@planner.local')->firstOrFail();
 
         $this->actingAs($demoUser)
             ->get('/konten?tampilan=tabel')

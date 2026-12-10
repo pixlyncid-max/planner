@@ -2,7 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Enums\UserRole;
+use App\Enums\Role;
+use App\Enums\ThemePreference;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use RuntimeException;
@@ -24,12 +25,12 @@ class AdminUserSeeder extends Seeder
         User::updateOrCreate(
             ['email' => $email],
             [
+                'workspace_id' => null,
                 'name' => 'Admin',
                 'password' => $password,
-                'role' => UserRole::Admin,
-                'subscription_plan' => null,
-                'subscription_ends_at' => null,
+                'role' => Role::Admin,
                 'is_active' => true,
+                'theme_preference' => ThemePreference::Dark,
                 'email_verified_at' => now(),
             ],
         );

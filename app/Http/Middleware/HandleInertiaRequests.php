@@ -46,20 +46,19 @@ class HandleInertiaRequests extends Middleware
                 ] : null,
             ],
             'subscription' => fn () => $user && ! $user->isAdmin() ? [
-                'plan' => $user->subscription_plan?->value,
-                'planLabel' => $user->subscription_plan?->label() ?? 'Belum ada paket',
-                'endsAt' => $user->subscription_ends_at?->format('Y-m-d'),
-                'endsAtLabel' => $user->subscription_ends_at
-                    ? $this->formatIndonesianDate(CarbonImmutable::instance($user->subscription_ends_at))
+                'plan' => $user->workspace?->billing_cycle?->value,
+                'planLabel' => $user->workspace?->billing_cycle?->label() ?? 'Belum ada paket',
+                'endsAt' => $user->workspace?->expires_on?->format('Y-m-d'),
+                'endsAtLabel' => $user->workspace?->expires_on
+                    ? $this->formatIndonesianDate(CarbonImmutable::instance($user->workspace->expires_on))
                     : null,
                 'isActive' => $user->hasActiveSubscription(),
                 'isReadOnly' => ! $user->hasActiveSubscription(),
             ] : null,
             'accounts' => fn () => $user && ! $user->isAdmin()
                 ? (function () use ($request, $user) {
-                    $weeklyCounts = app(WeeklyTargetProgress::class)->countsByAccount($user->id);
+                    $weeklyCounts = app(WeeklyTargetProgress::class)->countsByAccount($user->workspace_id);
                     $accounts = Account::query()
-                        ->forUser($user->id)
                         ->active()
                         ->withCount('contents')
                         ->orderBy('sort_order')
@@ -74,7 +73,6 @@ class HandleInertiaRequests extends Middleware
                 : [],
             'totalContentCount' => fn () => $user && ! $user->isAdmin()
                 ? Content::query()
-                    ->forUser($user->id)
                     ->whereHas('account', fn ($q) => $q->active())
                     ->count()
                 : 0,

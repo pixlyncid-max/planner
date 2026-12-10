@@ -25,14 +25,14 @@ class StoreContentRequest extends FormRequest
                 'required',
                 'integer',
                 Rule::exists('accounts', 'id')
-                    ->where('user_id', $this->user()->id)
+                    ->where('workspace_id', $this->user()->workspace_id)
                     ->whereNull('archived_at'),
             ],
             'pillar_id' => [
                 'nullable',
                 'integer',
                 Rule::exists('pillars', 'id')
-                    ->where('user_id', $this->user()->id)
+                    ->where('workspace_id', $this->user()->workspace_id)
                     ->whereNull('archived_at'),
             ],
             'format' => ['required', Rule::enum(ContentFormat::class)],

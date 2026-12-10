@@ -3,13 +3,18 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Users\ProvisionUserDefaults;
-use App\Enums\SubscriptionPlan;
-use App\Enums\UserRole;
+use App\Enums\BillingCycle;
+use App\Enums\PlanCode;
+use App\Enums\Role;
+use App\Enums\WorkspaceStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateUserRequest;
 use App\Http\Resources\AdminUserResource;
+use App\Models\Plan;
+use App\Models\SubscriptionPeriod;
 use App\Models\User;
+use App\Models\Workspace;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,8 +29,8 @@ class UserController extends Controller
         $search = trim((string) $request->query('q', ''));
 
         $query = User::query()
-            ->where('role', UserRole::User->value)
-            ->withCount(['accounts', 'contents'])
+            ->where('role', Role::Owner->value)
+            ->with(['workspace' => fn ($q) => $q->withCount(['accounts', 'contents'])])
             ->orderByDesc('id');
 
         if ($search !== '') {
@@ -38,7 +43,10 @@ class UserController extends Controller
 
         $users = $query->get();
 
-        $allCustomers = User::query()->where('role', UserRole::User->value)->get();
+        $allCustomers = User::query()
+            ->where('role', Role::Owner->value)
+            ->with('workspace')
+            ->get();
         $activeCount = $allCustomers->filter(fn (User $u) => $u->hasActiveSubscription())->count();
 
         return Inertia::render('Admin/Users/Index', [
@@ -59,15 +67,42 @@ class UserController extends Controller
         $validated = $request->validated();
 
         DB::transaction(function () use ($validated, $provision): void {
+            $plan = Plan::query()->where('code', PlanCode::Starter->value)->first()
+                ?? Plan::query()->first()
+                ?? Plan::factory()->starter()->create();
+
+            $billingCycle = BillingCycle::from($validated['subscription_plan']);
+            $expiresOn = CarbonImmutable::parse($validated['subscription_ends_at'])->toDateString();
+            $isActive = (bool) $validated['is_active'];
+
+            $workspace = Workspace::create([
+                'name' => $validated['name'],
+                'plan_id' => $plan->id,
+                'billing_cycle' => $billingCycle,
+                'status' => $isActive ? WorkspaceStatus::Active : WorkspaceStatus::Suspended,
+                'expires_on' => $expiresOn,
+                'created_by' => auth()->id(),
+            ]);
+
             $user = User::create([
+                'workspace_id' => $workspace->id,
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'password' => $validated['password'],
-                'role' => UserRole::User,
-                'subscription_plan' => $validated['subscription_plan'],
-                'subscription_ends_at' => CarbonImmutable::parse($validated['subscription_ends_at'])->endOfDay(),
-                'is_active' => (bool) $validated['is_active'],
+                'role' => Role::Owner,
+                'is_active' => $isActive,
                 'email_verified_at' => now(),
+            ]);
+
+            SubscriptionPeriod::create([
+                'workspace_id' => $workspace->id,
+                'plan_id' => $plan->id,
+                'billing_cycle' => $billingCycle,
+                'months' => $billingCycle->durationMonths(),
+                'starts_on' => now()->toDateString(),
+                'ends_on' => $expiresOn,
+                'created_by' => auth()->id(),
+                'created_at' => now(),
             ]);
 
             $provision->handle($user);
@@ -81,41 +116,70 @@ class UserController extends Controller
         abort_if($user->isAdmin(), 403);
 
         $validated = $request->validated();
+        $billingCycle = BillingCycle::from($validated['subscription_plan']);
+        $expiresOn = CarbonImmutable::parse($validated['subscription_ends_at'])->toDateString();
+        $isActive = (bool) $validated['is_active'];
 
-        $payload = [
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'subscription_plan' => $validated['subscription_plan'],
-            'subscription_ends_at' => CarbonImmutable::parse($validated['subscription_ends_at'])->endOfDay(),
-            'is_active' => (bool) $validated['is_active'],
-        ];
+        DB::transaction(function () use ($user, $validated, $billingCycle, $expiresOn, $isActive): void {
+            $payload = [
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'is_active' => $isActive,
+            ];
 
-        if (! empty($validated['password'])) {
-            $payload['password'] = $validated['password'];
-        }
+            if (! empty($validated['password'])) {
+                $payload['password'] = $validated['password'];
+            }
 
-        $user->update($payload);
+            $user->update($payload);
+
+            if ($user->workspace) {
+                $user->workspace->update([
+                    'billing_cycle' => $billingCycle,
+                    'expires_on' => $expiresOn,
+                    'status' => $isActive ? WorkspaceStatus::Active : WorkspaceStatus::Suspended,
+                ]);
+            }
+        });
 
         return back()->with('success', 'Pengguna diperbarui');
     }
 
     public function renew(Request $request, User $user): RedirectResponse
     {
-        abort_if($user->isAdmin(), 403);
+        abort_if($user->isAdmin() || $user->workspace === null, 403);
 
-        $plan = SubscriptionPlan::tryFrom((string) $request->input('plan', ''))
-            ?? $user->subscription_plan
-            ?? SubscriptionPlan::Monthly;
+        $workspace = $user->workspace;
+        $cycle = BillingCycle::tryFrom((string) $request->input('plan', ''))
+            ?? $workspace->billing_cycle
+            ?? BillingCycle::Monthly;
 
-        $baseDate = ($user->subscription_ends_at && $user->subscription_ends_at->isFuture())
-            ? CarbonImmutable::instance($user->subscription_ends_at)
+        $baseDate = ($workspace->expires_on && $workspace->expires_on->isFuture())
+            ? CarbonImmutable::instance($workspace->expires_on)
             : CarbonImmutable::now();
 
-        $user->update([
-            'subscription_plan' => $plan,
-            'subscription_ends_at' => $baseDate->addMonths($plan->durationMonths())->endOfDay(),
-            'is_active' => true,
-        ]);
+        $newExpiresOn = $baseDate->addMonths($cycle->durationMonths())->toDateString();
+
+        DB::transaction(function () use ($user, $workspace, $cycle, $baseDate, $newExpiresOn): void {
+            $workspace->update([
+                'billing_cycle' => $cycle,
+                'expires_on' => $newExpiresOn,
+                'status' => WorkspaceStatus::Active,
+            ]);
+
+            $user->update(['is_active' => true]);
+
+            SubscriptionPeriod::create([
+                'workspace_id' => $workspace->id,
+                'plan_id' => $workspace->plan_id,
+                'billing_cycle' => $cycle,
+                'months' => $cycle->durationMonths(),
+                'starts_on' => $baseDate->toDateString(),
+                'ends_on' => $newExpiresOn,
+                'created_by' => auth()->id(),
+                'created_at' => now(),
+            ]);
+        });
 
         return back()->with('success', 'Langganan diperpanjang');
     }
@@ -125,7 +189,16 @@ class UserController extends Controller
         abort_if($user->isAdmin(), 403);
 
         $nextActive = ! $user->is_active;
-        $user->update(['is_active' => $nextActive]);
+
+        DB::transaction(function () use ($user, $nextActive): void {
+            $user->update(['is_active' => $nextActive]);
+
+            if ($user->workspace) {
+                $user->workspace->update([
+                    'status' => $nextActive ? WorkspaceStatus::Active : WorkspaceStatus::Suspended,
+                ]);
+            }
+        });
 
         return back()->with('success', $nextActive ? 'Pengguna diaktifkan' : 'Pengguna dinonaktifkan');
     }
@@ -134,7 +207,13 @@ class UserController extends Controller
     {
         abort_if($user->isAdmin(), 403);
 
-        $user->delete();
+        DB::transaction(function () use ($user): void {
+            if ($user->workspace) {
+                $user->workspace->delete();
+            }
+
+            $user->delete();
+        });
 
         return back()->with('success', 'Pengguna dihapus');
     }

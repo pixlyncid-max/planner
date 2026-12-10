@@ -16,8 +16,12 @@ class WeeklyTargetProgress
      *
      * @return Collection<int, int>
      */
-    public function countsByAccount(int $userId, ?CarbonInterface $referenceDate = null): Collection
+    public function countsByAccount(?int $workspaceId, ?CarbonInterface $referenceDate = null): Collection
     {
+        if ($workspaceId === null) {
+            return collect();
+        }
+
         $timezone = (string) config('app.timezone', 'Asia/Jakarta');
 
         $now = $referenceDate
@@ -28,7 +32,7 @@ class WeeklyTargetProgress
         $weekEnd = $now->endOfWeek(CarbonInterface::SUNDAY)->endOfDay();
 
         return Content::query()
-            ->forUser($userId)
+            ->forWorkspace($workspaceId)
             ->whereHas('account', fn (Builder $q) => $q->active())
             ->whereIn('status', [
                 ContentStatus::Scheduled->value,

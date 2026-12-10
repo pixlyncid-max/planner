@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Pillar;
 use App\Models\User;
+use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -14,7 +15,8 @@ class PillarFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id' => User::factory(),
+            'workspace_id' => null,
+            'user_id' => null,
             'name' => fake()->unique()->word(),
             'color' => fake()->randomElement([
                 '#e8883a',
@@ -28,5 +30,18 @@ class PillarFactory extends Factory
             ]),
             'archived_at' => null,
         ];
+    }
+
+    public function configure(): static
+    {
+        return $this->afterMaking(function (Pillar $pillar): void {
+            if ($pillar->workspace_id === null && $pillar->user_id !== null) {
+                $pillar->workspace_id = User::query()->whereKey($pillar->user_id)->value('workspace_id');
+            }
+
+            if ($pillar->workspace_id === null) {
+                $pillar->workspace_id = Workspace::factory()->create()->id;
+            }
+        });
     }
 }

@@ -13,11 +13,11 @@ class DataExporter
     public const SCHEMA_VERSION = 1;
 
     /**
-     * Build a JSON-serializable snapshot (scoped to a user when $userId is provided).
+     * Build a JSON-serializable snapshot (scoped to a workspace when $workspaceId is provided).
      *
      * @return array<string, mixed>
      */
-    public function exportJsonArray(?int $userId = null): array
+    public function exportJsonArray(?int $workspaceId = null): array
     {
         $accountsQuery = Account::query()->orderBy('id');
         $pillarsQuery = Pillar::query()->orderBy('id');
@@ -25,12 +25,11 @@ class DataExporter
         $checklistItemsQuery = ChecklistItem::query()->orderBy('id');
         $templatesQuery = ChecklistTemplate::query()->orderBy('id');
 
-        if ($userId !== null) {
-            $accountsQuery->forUser($userId);
-            $pillarsQuery->forUser($userId);
-            $contentsQuery->forUser($userId);
-            $checklistItemsQuery->whereHas('content', fn ($q) => $q->where('user_id', $userId));
-            $templatesQuery->forUser($userId);
+        if ($workspaceId !== null) {
+            $accountsQuery->forWorkspace($workspaceId);
+            $pillarsQuery->forWorkspace($workspaceId);
+            $contentsQuery->forWorkspace($workspaceId);
+            $checklistItemsQuery->whereHas('content', fn ($q) => $q->forWorkspace($workspaceId));
         }
 
         return [
@@ -104,7 +103,7 @@ class DataExporter
     /**
      * Build UTF-8 with BOM CSV of contents, optionally filtered by active account.
      */
-    public function exportCsv(?int $accountId = null, ?int $userId = null): string
+    public function exportCsv(?int $accountId = null, ?int $workspaceId = null): string
     {
         $query = Content::query()
             ->with(['account', 'pillar'])
@@ -116,8 +115,8 @@ class DataExporter
             ->forAccount($accountId)
             ->orderedForTable();
 
-        if ($userId !== null) {
-            $query->forUser($userId);
+        if ($workspaceId !== null) {
+            $query->forWorkspace($workspaceId);
         }
 
         $contents = $query->get();

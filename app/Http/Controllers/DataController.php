@@ -17,7 +17,7 @@ class DataController extends Controller
     {
         $filename = 'content-planner-'.now()->format('Y-m-d').'.json';
         $json = json_encode(
-            $exporter->exportJsonArray($request->user()->id),
+            $exporter->exportJsonArray($request->user()->workspace_id),
             JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE,
         );
 
@@ -35,7 +35,7 @@ class DataController extends Controller
         $accountId = is_numeric($rawAccountId) ? (int) $rawAccountId : null;
         $filename = 'content-planner-'.now()->format('Y-m-d').'.csv';
 
-        return response($exporter->exportCsv($accountId, $request->user()->id), 200, [
+        return response($exporter->exportCsv($accountId, $request->user()->workspace_id), 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
         ]);

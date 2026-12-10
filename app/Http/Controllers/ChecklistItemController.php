@@ -14,7 +14,7 @@ class ChecklistItemController extends Controller
 {
     public function store(StoreChecklistItemRequest $request, Content $content): RedirectResponse
     {
-        abort_if($content->user_id !== $request->user()->id, 403);
+        $this->authorize('update', $content);
 
         $nextOrder = ((int) $content->checklistItems()->max('sort_order')) + 1;
 
@@ -32,7 +32,7 @@ class ChecklistItemController extends Controller
         Content $content,
         ChecklistItem $checklistItem,
     ): RedirectResponse {
-        abort_if($content->user_id !== $request->user()->id, 403);
+        $this->authorize('update', $content);
         abort_if($checklistItem->content_id !== $content->id, 404);
 
         $checklistItem->update($request->validated());
@@ -42,7 +42,7 @@ class ChecklistItemController extends Controller
 
     public function destroy(Content $content, ChecklistItem $checklistItem): RedirectResponse
     {
-        abort_if($content->user_id !== request()->user()->id, 403);
+        $this->authorize('update', $content);
         abort_if($checklistItem->content_id !== $content->id, 404);
 
         $checklistItem->delete();
@@ -52,7 +52,7 @@ class ChecklistItemController extends Controller
 
     public function reorder(ReorderChecklistItemsRequest $request, Content $content): RedirectResponse
     {
-        abort_if($content->user_id !== $request->user()->id, 403);
+        $this->authorize('update', $content);
 
         $ids = $request->validated('ids');
 

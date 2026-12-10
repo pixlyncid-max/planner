@@ -20,9 +20,9 @@ class ProvisionUserDefaults
         ];
 
         foreach ($defaultPillars as $name => $color) {
-            Pillar::firstOrCreate(
-                ['user_id' => $user->id, 'name' => $name],
-                ['color' => $color],
+            Pillar::withoutGlobalScope('workspace')->firstOrCreate(
+                ['workspace_id' => $user->workspace_id, 'name' => $name],
+                ['user_id' => $user->id, 'color' => $color],
             );
         }
 

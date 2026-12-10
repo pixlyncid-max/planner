@@ -38,7 +38,7 @@ class WeeklyTargetProgressTest extends TestCase
         Carbon::setTestNow(Carbon::create(2026, 12, 10, 12, 0, 0, 'Asia/Jakarta'));
 
         $this->seed(DemoDataSeeder::class);
-        $demoUser = User::query()->where('email', 'user@contentplanner.local')->firstOrFail();
+        $demoUser = User::query()->where('email', 'demo@planner.local')->firstOrFail();
 
         $this->actingAs($demoUser)
             ->get('/konten')

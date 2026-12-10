@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToWorkspace;
 use Database\Factories\PillarFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,9 +13,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Pillar extends Model
 {
     /** @use HasFactory<PillarFactory> */
-    use HasFactory;
+    use BelongsToWorkspace, HasFactory;
 
     protected $fillable = [
+        'workspace_id',
         'user_id',
         'name',
         'color',

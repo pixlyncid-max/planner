@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\BillingCycle;
 use App\Enums\ContentStatus;
-use App\Enums\SubscriptionPlan;
-use App\Enums\UserRole;
+use App\Enums\Role;
 use App\Models\Account;
 use App\Models\ChecklistTemplate;
 use App\Models\Content;
@@ -50,26 +50,26 @@ class AdminAndMultiTenancyTest extends TestCase
             'name' => 'Pelanggan A',
             'email' => 'pelanggan@example.com',
             'password' => 'password123',
-            'subscription_plan' => SubscriptionPlan::Yearly->value,
+            'subscription_plan' => BillingCycle::Yearly->value,
             'subscription_ends_at' => '2027-12-31',
             'is_active' => true,
         ])->assertRedirect();
 
-        $customer = User::query()->where('email', 'pelanggan@example.com')->firstOrFail();
+        $customer = User::query()->where('email', 'pelanggan@example.com')->with('workspace')->firstOrFail();
 
-        $this->assertSame(UserRole::User, $customer->role);
-        $this->assertSame(SubscriptionPlan::Yearly, $customer->subscription_plan);
+        $this->assertSame(Role::Owner, $customer->role);
+        $this->assertSame(BillingCycle::Yearly, $customer->workspace->billing_cycle);
         $this->assertTrue($customer->hasActiveSubscription());
-        $this->assertSame(5, Pillar::query()->forUser($customer->id)->count());
+        $this->assertSame(5, Pillar::withoutGlobalScope('workspace')->where('workspace_id', $customer->workspace_id)->count());
         $this->assertGreaterThan(0, ChecklistTemplate::query()->forUser($customer->id)->count());
 
         // Renew monthly extends subscription
-        $previousEnd = $customer->subscription_ends_at->copy();
+        $previousEnd = $customer->workspace->expires_on->copy();
         $this->actingAs($admin)->post("/admin/users/{$customer->id}/renew", [
-            'plan' => SubscriptionPlan::Monthly->value,
+            'plan' => BillingCycle::Monthly->value,
         ])->assertRedirect();
 
-        $this->assertTrue($customer->fresh()->subscription_ends_at->greaterThan($previousEnd));
+        $this->assertTrue($customer->workspace->fresh()->expires_on->greaterThan($previousEnd));
 
         // Toggle active
         $this->actingAs($admin)->post("/admin/users/{$customer->id}/toggle-active")->assertRedirect();
@@ -96,12 +96,12 @@ class AdminAndMultiTenancyTest extends TestCase
                 ->where('contents.0.title', 'Konten A'),
             );
 
-        $this->actingAs($userA)->delete("/contents/{$contentB->id}")->assertForbidden();
+        $this->actingAs($userA)->delete("/contents/{$contentB->id}")->assertNotFound();
         $this->actingAs($userA)->patch("/contents/{$contentB->id}/move", [
             'status' => ContentStatus::Production->value,
             'board_position' => 1,
-        ])->assertForbidden();
-        $this->actingAs($userA)->post("/accounts/{$accountB->id}/archive")->assertForbidden();
+        ])->assertNotFound();
+        $this->actingAs($userA)->post("/accounts/{$accountB->id}/archive")->assertNotFound();
 
         $this->assertDatabaseHas('contents', ['id' => $contentB->id, 'title' => 'Konten B']);
         $this->assertDatabaseHas('contents', ['id' => $contentA->id, 'title' => 'Konten A']);

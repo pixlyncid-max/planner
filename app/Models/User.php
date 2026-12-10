@@ -2,18 +2,20 @@
 
 namespace App\Models;
 
-use App\Enums\SubscriptionPlan;
-use App\Enums\UserRole;
+use App\Enums\Role;
+use App\Enums\ThemePreference;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, SoftDeletes;
 
     /**
      * The attributes that are mass assignable.
@@ -21,13 +23,14 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $fillable = [
+        'workspace_id',
         'name',
         'email',
         'password',
         'role',
-        'subscription_plan',
-        'subscription_ends_at',
         'is_active',
+        'theme_preference',
+        'last_login_at',
     ];
 
     /**
@@ -50,16 +53,34 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'role' => UserRole::class,
-            'subscription_plan' => SubscriptionPlan::class,
-            'subscription_ends_at' => 'datetime',
+            'role' => Role::class,
             'is_active' => 'boolean',
+            'theme_preference' => ThemePreference::class,
+            'last_login_at' => 'datetime',
         ];
     }
 
     public function isAdmin(): bool
     {
-        return $this->role === UserRole::Admin;
+        return $this->role === Role::Admin;
+    }
+
+    public function isOwner(): bool
+    {
+        return $this->role === Role::Owner;
+    }
+
+    public function isMember(): bool
+    {
+        return $this->role === Role::Member;
+    }
+
+    /**
+     * @return BelongsTo<Workspace, $this>
+     */
+    public function workspace(): BelongsTo
+    {
+        return $this->belongsTo(Workspace::class);
     }
 
     public function hasActiveSubscription(): bool
@@ -68,9 +89,11 @@ class User extends Authenticatable
             return true;
         }
 
-        return $this->is_active
-            && $this->subscription_ends_at !== null
-            && $this->subscription_ends_at->isFuture();
+        if (! $this->is_active) {
+            return false;
+        }
+
+        return $this->workspace?->hasActiveAccess() ?? false;
     }
 
     /**

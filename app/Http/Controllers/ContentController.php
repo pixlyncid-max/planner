@@ -27,15 +27,13 @@ class ContentController extends Controller
 {
     public function index(Request $request): Response
     {
-        $userId = $request->user()->id;
-        $activeAccountId = $this->resolveActiveAccountId($userId, $request->query('akun'));
+        $activeAccountId = $this->resolveActiveAccountId($request->query('akun'));
         $activeStatus = ContentStatus::tryFrom((string) $request->query('status', ''));
         $search = trim((string) $request->query('q', ''));
         $sort = $this->resolveSort($request->query('sort'));
         $direction = $request->query('dir') === 'desc' ? 'desc' : 'asc';
 
         $baseQuery = Content::query()
-            ->forUser($userId)
             ->whereHas('account', fn (Builder $q) => $q->active())
             ->forAccount($activeAccountId);
 
@@ -54,7 +52,7 @@ class ContentController extends Controller
         $rawMonth = $request->query('bulan');
         $hasExplicitMonth = is_string($rawMonth) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $rawMonth) === 1;
         $activeMonth = $hasExplicitMonth ? $rawMonth : now()->format('Y-m');
-        $activePillar = $this->resolveActivePillar($userId, $request->query('pilar'));
+        $activePillar = $this->resolveActivePillar($request->query('pilar'));
 
         $contentsQuery = (clone $baseQuery)
             ->with(['account', 'pillar', 'checklistItems'])
@@ -108,7 +106,6 @@ class ContentController extends Controller
             'unscheduledContents' => $unscheduledContents,
             'statusSummaries' => $statusSummaries,
             'pillars' => Pillar::query()
-                ->forUser($userId)
                 ->active()
                 ->orderBy('name')
                 ->get(['id', 'name', 'color']),
@@ -130,13 +127,13 @@ class ContentController extends Controller
 
         DB::transaction(function () use ($validated, $userId, $applyTemplate): void {
             $nextPosition = ((int) Content::query()
-                ->forUser($userId)
                 ->where('status', $validated['status'])
                 ->max('board_position')) + 1;
 
             $content = Content::create([
                 ...$validated,
                 'user_id' => $userId,
+                'created_by' => $userId,
                 'board_position' => $nextPosition,
             ]);
 
@@ -151,25 +148,26 @@ class ContentController extends Controller
         Content $content,
         MoveContentToStatus $moveAction,
     ): RedirectResponse {
-        abort_if($content->user_id !== $request->user()->id, 403);
+        $this->authorize('update', $content);
 
         $validated = $request->validated();
         $previousStatus = $content->status;
         $targetStatus = ContentStatus::from($validated['status']);
 
         $content->fill($validated);
+        $content->updated_by = $request->user()->id;
         $moveAction->validateTransition($content, $targetStatus, $previousStatus);
 
         DB::transaction(function () use ($content, $previousStatus, $targetStatus): void {
             if ($targetStatus !== $previousStatus) {
                 Content::query()
-                    ->forUser($content->user_id)
+                    ->forWorkspace($content->workspace_id)
                     ->where('status', $previousStatus->value)
                     ->where('board_position', '>', $content->board_position)
                     ->decrement('board_position');
 
                 $content->board_position = ((int) Content::query()
-                    ->forUser($content->user_id)
+                    ->forWorkspace($content->workspace_id)
                     ->where('status', $targetStatus->value)
                     ->max('board_position')) + 1;
             }
@@ -185,7 +183,7 @@ class ContentController extends Controller
         Content $content,
         MoveContentToStatus $moveAction,
     ): RedirectResponse {
-        abort_if($content->user_id !== $request->user()->id, 403);
+        $this->authorize('update', $content);
 
         $validated = $request->validated();
         $targetStatus = ContentStatus::from($validated['status']);
@@ -197,7 +195,7 @@ class ContentController extends Controller
 
     public function reschedule(RescheduleContentRequest $request, Content $content): RedirectResponse
     {
-        abort_if($content->user_id !== $request->user()->id, 403);
+        $this->authorize('update', $content);
 
         $newDate = CarbonImmutable::parse($request->validated('publish_at'));
 
@@ -219,7 +217,7 @@ class ContentController extends Controller
 
     public function destroy(Content $content): RedirectResponse
     {
-        abort_if($content->user_id !== request()->user()->id, 403);
+        $this->authorize('delete', $content);
 
         $content->delete();
 
@@ -228,10 +226,11 @@ class ContentController extends Controller
 
     public function duplicate(Content $content): RedirectResponse
     {
-        abort_if($content->user_id !== request()->user()->id, 403);
+        $this->authorize('create', Content::class);
+        $this->authorize('view', $content);
 
         $nextPosition = ((int) Content::query()
-            ->forUser($content->user_id)
+            ->forWorkspace($content->workspace_id)
             ->where('status', $content->status->value)
             ->max('board_position')) + 1;
 
@@ -243,7 +242,7 @@ class ContentController extends Controller
         return back()->with('success', 'Konten diduplikat');
     }
 
-    private function resolveActiveAccountId(int $userId, mixed $rawAccountId): ?int
+    private function resolveActiveAccountId(mixed $rawAccountId): ?int
     {
         if (! is_numeric($rawAccountId)) {
             return null;
@@ -251,12 +250,12 @@ class ContentController extends Controller
 
         $candidateId = (int) $rawAccountId;
 
-        return Account::query()->forUser($userId)->active()->whereKey($candidateId)->exists()
+        return Account::query()->active()->whereKey($candidateId)->exists()
             ? $candidateId
             : null;
     }
 
-    private function resolveActivePillar(int $userId, mixed $rawPillar): ?array
+    private function resolveActivePillar(mixed $rawPillar): ?array
     {
         if ($rawPillar === 'none') {
             return ['id' => 'none', 'name' => 'Tanpa pilar', 'color' => 'var(--text-muted)'];
@@ -266,7 +265,7 @@ class ContentController extends Controller
             return null;
         }
 
-        $pillar = Pillar::query()->forUser($userId)->active()->find((int) $rawPillar);
+        $pillar = Pillar::query()->active()->find((int) $rawPillar);
 
         return $pillar
             ? ['id' => $pillar->id, 'name' => $pillar->name, 'color' => $pillar->color]

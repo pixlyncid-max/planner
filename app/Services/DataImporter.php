@@ -10,6 +10,9 @@ use App\Models\ChecklistItem;
 use App\Models\ChecklistTemplate;
 use App\Models\Content;
 use App\Models\Pillar;
+use App\Models\Report;
+use App\Models\Task;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use JsonException;
@@ -179,10 +182,22 @@ class DataImporter
      */
     private function replaceAll(array $payload, int $userId): array
     {
-        ChecklistItem::query()->whereHas('content', fn ($q) => $q->where('user_id', $userId))->delete();
-        Content::query()->forUser($userId)->delete();
-        Pillar::query()->forUser($userId)->delete();
-        Account::query()->forUser($userId)->delete();
+        $workspaceId = User::query()->whereKey($userId)->value('workspace_id');
+
+        if ($workspaceId !== null) {
+            Report::query()->forWorkspace((int) $workspaceId)->delete();
+            Task::query()->forWorkspace((int) $workspaceId)->delete();
+            ChecklistItem::query()->whereHas('content', fn ($q) => $q->withTrashed()->forWorkspace((int) $workspaceId))->delete();
+            Content::query()->withTrashed()->forWorkspace((int) $workspaceId)->forceDelete();
+            Pillar::query()->forWorkspace((int) $workspaceId)->delete();
+            Account::query()->forWorkspace((int) $workspaceId)->delete();
+        } else {
+            ChecklistItem::query()->whereHas('content', fn ($q) => $q->withTrashed()->where('user_id', $userId))->delete();
+            Content::query()->withTrashed()->forUser($userId)->forceDelete();
+            Pillar::query()->forUser($userId)->delete();
+            Account::query()->forUser($userId)->delete();
+        }
+
         ChecklistTemplate::query()->forUser($userId)->delete();
 
         $accountMap = [];

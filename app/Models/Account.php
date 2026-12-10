@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Platform;
+use App\Models\Concerns\BelongsToWorkspace;
 use Database\Factories\AccountFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,14 +14,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Account extends Model
 {
     /** @use HasFactory<AccountFactory> */
-    use HasFactory;
+    use BelongsToWorkspace, HasFactory;
 
     protected $fillable = [
+        'workspace_id',
         'user_id',
         'name',
         'platform',
         'color',
         'weekly_target',
+        'monthly_target',
         'sort_order',
         'archived_at',
     ];
@@ -33,6 +36,7 @@ class Account extends Model
         return [
             'platform' => Platform::class,
             'weekly_target' => 'integer',
+            'monthly_target' => 'integer',
             'sort_order' => 'integer',
             'archived_at' => 'datetime',
         ];

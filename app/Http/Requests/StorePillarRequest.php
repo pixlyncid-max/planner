@@ -23,7 +23,7 @@ class StorePillarRequest extends FormRequest
                 'required',
                 'string',
                 'max:60',
-                Rule::unique('pillars', 'name')->where('user_id', $this->user()->id),
+                Rule::unique('pillars', 'name')->where('workspace_id', $this->user()->workspace_id),
             ],
             'color' => ['required', 'string', Rule::in(Palette::ACCOUNT_COLORS)],
         ];

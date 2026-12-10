@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\ContentFormat;
 use App\Enums\ContentStatus;
+use App\Enums\ContentType;
+use App\Models\Concerns\BelongsToWorkspace;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Database\Factories\ContentFactory;
@@ -12,24 +14,37 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Content extends Model
 {
     /** @use HasFactory<ContentFactory> */
-    use HasFactory;
+    use BelongsToWorkspace, HasFactory, SoftDeletes;
 
     protected $fillable = [
+        'workspace_id',
         'user_id',
         'account_id',
         'pillar_id',
         'title',
         'format',
+        'content_type',
         'status',
         'publish_at',
+        'publish_date',
+        'publish_time',
+        'reference_url',
+        'brief_url',
+        'design_url',
+        'hook_text',
+        'body_copy',
         'caption',
         'production_notes',
         'asset_url',
         'board_position',
+        'created_by',
+        'updated_by',
     ];
 
     /**
@@ -39,10 +54,20 @@ class Content extends Model
     {
         return [
             'format' => ContentFormat::class,
+            'content_type' => ContentType::class,
             'status' => ContentStatus::class,
             'publish_at' => 'datetime',
+            'publish_date' => 'date',
             'board_position' => 'integer',
         ];
+    }
+
+    /**
+     * @return HasOne<Report, $this>
+     */
+    public function report(): HasOne
+    {
+        return $this->hasOne(Report::class);
     }
 
     /**

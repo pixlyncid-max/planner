@@ -7,6 +7,8 @@ use App\Models\ChecklistItem;
 use App\Models\ChecklistTemplate;
 use App\Models\Content;
 use App\Models\Pillar;
+use App\Models\Report;
+use App\Models\Task;
 use App\Models\User;
 use Database\Seeders\DemoDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -30,7 +32,7 @@ class DataFeatureTest extends TestCase
     public function test_json_export_and_replace_import_round_trip_is_identical(): void
     {
         $this->seed(DemoDataSeeder::class);
-        $demoUser = User::query()->where('email', 'user@contentplanner.local')->firstOrFail();
+        $demoUser = User::query()->where('email', 'demo@planner.local')->firstOrFail();
 
         $exportResponse = $this->actingAs($demoUser)->get('/data/export/json');
         $exportResponse->assertOk();
@@ -44,8 +46,10 @@ class DataFeatureTest extends TestCase
         $this->assertCount(7, $decoded['contents']);
 
         // Mutate database before replace import
+        Report::query()->delete();
+        Task::query()->delete();
         ChecklistItem::query()->delete();
-        Content::query()->delete();
+        Content::query()->forceDelete();
         Account::query()->delete();
         Pillar::query()->delete();
         ChecklistTemplate::query()->delete();
