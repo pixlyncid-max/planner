@@ -28,10 +28,10 @@ class ChecklistTest extends TestCase
 
     public function test_creating_content_copies_checklist_templates_for_its_format(): void
     {
-        $account = Account::factory()->create();
-        ChecklistTemplate::create(['format' => ContentFormat::Reels, 'label' => 'Tentukan hook', 'sort_order' => 1]);
-        ChecklistTemplate::create(['format' => ContentFormat::Reels, 'label' => 'Rekam video', 'sort_order' => 2]);
-        ChecklistTemplate::create(['format' => ContentFormat::Carousel, 'label' => 'Desain slide', 'sort_order' => 1]);
+        $account = Account::factory()->create(['user_id' => $this->user->id]);
+        ChecklistTemplate::create(['user_id' => $this->user->id, 'format' => ContentFormat::Reels, 'label' => 'Tentukan hook', 'sort_order' => 1]);
+        ChecklistTemplate::create(['user_id' => $this->user->id, 'format' => ContentFormat::Reels, 'label' => 'Rekam video', 'sort_order' => 2]);
+        ChecklistTemplate::create(['user_id' => $this->user->id, 'format' => ContentFormat::Carousel, 'label' => 'Desain slide', 'sort_order' => 1]);
 
         $this->actingAs($this->user)->post('/contents', [
             'title' => 'Reels kopi pagi',
@@ -49,14 +49,15 @@ class ChecklistTest extends TestCase
 
     public function test_changing_format_does_not_modify_existing_checklist(): void
     {
-        $account = Account::factory()->create();
+        $account = Account::factory()->create(['user_id' => $this->user->id]);
         $content = Content::factory()->create([
+            'user_id' => $this->user->id,
             'account_id' => $account->id,
             'format' => ContentFormat::Reels,
             'status' => ContentStatus::Idea,
         ]);
         ChecklistItem::factory()->create(['content_id' => $content->id, 'label' => 'Item lama']);
-        ChecklistTemplate::create(['format' => ContentFormat::Carousel, 'label' => 'Template baru', 'sort_order' => 1]);
+        ChecklistTemplate::create(['user_id' => $this->user->id, 'format' => ContentFormat::Carousel, 'label' => 'Template baru', 'sort_order' => 1]);
 
         $this->actingAs($this->user)->put("/contents/{$content->id}", [
             'title' => $content->title,
@@ -73,6 +74,7 @@ class ChecklistTest extends TestCase
     public function test_checklist_item_crud_and_review_transition_flow(): void
     {
         $content = Content::factory()->create([
+            'user_id' => $this->user->id,
             'status' => ContentStatus::Production,
             'board_position' => 1,
         ]);

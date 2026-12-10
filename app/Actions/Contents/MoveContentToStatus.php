@@ -23,9 +23,11 @@ class MoveContentToStatus
             $locked = Content::query()->lockForUpdate()->findOrFail($content->id);
             $sourceStatus = $locked->status;
             $oldPosition = $locked->board_position;
+            $userId = $locked->user_id;
 
             if ($sourceStatus === $targetStatus) {
                 $totalInColumn = Content::query()
+                    ->where('user_id', $userId)
                     ->where('status', $targetStatus->value)
                     ->count();
 
@@ -33,12 +35,14 @@ class MoveContentToStatus
 
                 if ($clampedPosition < $oldPosition) {
                     Content::query()
+                        ->where('user_id', $userId)
                         ->where('status', $targetStatus->value)
                         ->where('id', '!=', $locked->id)
                         ->whereBetween('board_position', [$clampedPosition, $oldPosition - 1])
                         ->increment('board_position');
                 } elseif ($clampedPosition > $oldPosition) {
                     Content::query()
+                        ->where('user_id', $userId)
                         ->where('status', $targetStatus->value)
                         ->where('id', '!=', $locked->id)
                         ->whereBetween('board_position', [$oldPosition + 1, $clampedPosition])
@@ -52,17 +56,20 @@ class MoveContentToStatus
             }
 
             Content::query()
+                ->where('user_id', $userId)
                 ->where('status', $sourceStatus->value)
                 ->where('board_position', '>', $oldPosition)
                 ->decrement('board_position');
 
             $targetCount = Content::query()
+                ->where('user_id', $userId)
                 ->where('status', $targetStatus->value)
                 ->count();
 
             $clampedPosition = max(1, min($targetPosition, $targetCount + 1));
 
             Content::query()
+                ->where('user_id', $userId)
                 ->where('status', $targetStatus->value)
                 ->where('board_position', '>=', $clampedPosition)
                 ->increment('board_position');

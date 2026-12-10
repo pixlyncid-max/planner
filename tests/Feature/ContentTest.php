@@ -28,8 +28,8 @@ class ContentTest extends TestCase
 
     public function test_authenticated_user_can_create_content(): void
     {
-        $account = Account::factory()->create();
-        $pillar = Pillar::factory()->create();
+        $account = Account::factory()->create(['user_id' => $this->user->id]);
+        $pillar = Pillar::factory()->create(['user_id' => $this->user->id]);
 
         $response = $this->actingAs($this->user)->post('/contents', [
             'title' => 'Konten promo baru',
@@ -71,8 +71,9 @@ class ContentTest extends TestCase
 
     public function test_authenticated_user_can_update_content(): void
     {
-        $account = Account::factory()->create();
+        $account = Account::factory()->create(['user_id' => $this->user->id]);
         $content = Content::factory()->create([
+            'user_id' => $this->user->id,
             'account_id' => $account->id,
             'title' => 'Judul lama',
             'status' => ContentStatus::Idea,
@@ -103,7 +104,7 @@ class ContentTest extends TestCase
 
     public function test_authenticated_user_can_destroy_content(): void
     {
-        $content = Content::factory()->create();
+        $content = Content::factory()->create(['user_id' => $this->user->id]);
 
         $response = $this->actingAs($this->user)->delete("/contents/{$content->id}");
 
@@ -115,6 +116,7 @@ class ContentTest extends TestCase
     public function test_authenticated_user_can_duplicate_content(): void
     {
         $content = Content::factory()->create([
+            'user_id' => $this->user->id,
             'title' => 'Menu baru bulan ini',
             'format' => ContentFormat::Carousel,
             'status' => ContentStatus::Idea,
@@ -134,8 +136,9 @@ class ContentTest extends TestCase
     public function test_demo_seeder_produces_expected_table_order_and_sidebar_status_counts(): void
     {
         $this->seed(DemoDataSeeder::class);
+        $demoUser = User::query()->where('email', 'user@contentplanner.local')->firstOrFail();
 
-        $this->actingAs($this->user)
+        $this->actingAs($demoUser)
             ->get('/konten?tampilan=tabel')
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -154,7 +157,7 @@ class ContentTest extends TestCase
 
     public function test_search_status_filter_and_sorting_work_together(): void
     {
-        $account = Account::factory()->create();
+        $account = Account::factory()->create(['user_id' => $this->user->id]);
         Content::factory()->create([
             'account_id' => $account->id,
             'title' => 'Alpha kopi',

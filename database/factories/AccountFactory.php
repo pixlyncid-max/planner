@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Enums\Platform;
 use App\Models\Account;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -14,6 +15,7 @@ class AccountFactory extends Factory
     public function definition(): array
     {
         return [
+            'user_id' => User::factory(),
             'name' => fake()->company(),
             'platform' => fake()->randomElement(Platform::cases()),
             'color' => fake()->randomElement([

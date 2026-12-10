@@ -4,14 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Enums\ContentFormat;
 use App\Models\ChecklistTemplate;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class SettingsController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $templates = ChecklistTemplate::query()
+            ->forUser($request->user()->id)
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()

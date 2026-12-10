@@ -4,6 +4,16 @@ export interface AuthUser {
     id: number;
     name: string;
     email: string;
+    role: 'admin' | 'user';
+}
+
+export interface SubscriptionStatus {
+    plan: 'monthly' | 'yearly' | null;
+    planLabel: string;
+    endsAt: string | null;
+    endsAtLabel: string | null;
+    isActive: boolean;
+    isReadOnly: boolean;
 }
 
 export interface FlashMessages {
@@ -21,6 +31,7 @@ export interface PageProps {
     auth: {
         user: AuthUser | null;
     };
+    subscription?: SubscriptionStatus | null;
     accounts: SidebarAccount[];
     totalContentCount: number;
     flash?: FlashMessages;

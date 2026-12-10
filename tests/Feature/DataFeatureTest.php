@@ -30,8 +30,9 @@ class DataFeatureTest extends TestCase
     public function test_json_export_and_replace_import_round_trip_is_identical(): void
     {
         $this->seed(DemoDataSeeder::class);
+        $demoUser = User::query()->where('email', 'user@contentplanner.local')->firstOrFail();
 
-        $exportResponse = $this->actingAs($this->user)->get('/data/export/json');
+        $exportResponse = $this->actingAs($demoUser)->get('/data/export/json');
         $exportResponse->assertOk();
         $exportResponse->assertHeader('Content-Disposition', 'attachment; filename="content-planner-'.now()->format('Y-m-d').'.json"');
 
@@ -51,7 +52,7 @@ class DataFeatureTest extends TestCase
 
         $file = UploadedFile::fake()->createWithContent('backup.json', (string) $jsonContent);
 
-        $this->actingAs($this->user)
+        $this->actingAs($demoUser)
             ->post('/data/import', [
                 'file' => $file,
                 'mode' => 'replace',
@@ -59,9 +60,9 @@ class DataFeatureTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('success', 'Data diimpor');
 
-        $this->assertSame(3, Account::query()->count());
-        $this->assertSame(5, Pillar::query()->count());
-        $this->assertSame(7, Content::query()->count());
+        $this->assertSame(3, Account::query()->forUser($demoUser->id)->count());
+        $this->assertSame(5, Pillar::query()->forUser($demoUser->id)->count());
+        $this->assertSame(7, Content::query()->forUser($demoUser->id)->count());
         $this->assertSame(count($decoded['checklist_items']), ChecklistItem::query()->count());
         $this->assertSame(count($decoded['checklist_templates']), ChecklistTemplate::query()->count());
     }
@@ -89,8 +90,8 @@ class DataFeatureTest extends TestCase
 
     public function test_csv_export_contains_utf8_bom_indonesian_headers_and_respects_account_filter(): void
     {
-        $accountA = Account::factory()->create(['name' => 'Kopi Senja']);
-        $accountB = Account::factory()->create(['name' => 'Studio Rina']);
+        $accountA = Account::factory()->create(['user_id' => $this->user->id, 'name' => 'Kopi Senja']);
+        $accountB = Account::factory()->create(['user_id' => $this->user->id, 'name' => 'Studio Rina']);
         Content::factory()->create(['account_id' => $accountA->id, 'title' => 'Konten A']);
         Content::factory()->create(['account_id' => $accountB->id, 'title' => 'Konten B']);
 

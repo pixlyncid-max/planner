@@ -13,10 +13,13 @@ use Illuminate\Support\Facades\File;
 
 class DataController extends Controller
 {
-    public function exportJson(DataExporter $exporter): Response
+    public function exportJson(Request $request, DataExporter $exporter): Response
     {
         $filename = 'content-planner-'.now()->format('Y-m-d').'.json';
-        $json = json_encode($exporter->exportJsonArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        $json = json_encode(
+            $exporter->exportJsonArray($request->user()->id),
+            JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE,
+        );
 
         $this->recordLastExport();
 
@@ -32,7 +35,7 @@ class DataController extends Controller
         $accountId = is_numeric($rawAccountId) ? (int) $rawAccountId : null;
         $filename = 'content-planner-'.now()->format('Y-m-d').'.csv';
 
-        return response($exporter->exportCsv($accountId), 200, [
+        return response($exporter->exportCsv($accountId, $request->user()->id), 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
         ]);
@@ -52,7 +55,7 @@ class DataController extends Controller
         $rawJson = (string) $request->file('file')->get();
         $mode = (string) $request->validated('mode', 'merge');
 
-        $importer->import($rawJson, $mode);
+        $importer->import($rawJson, $mode, $request->user()->id);
 
         return back()->with('success', 'Data diimpor');
     }

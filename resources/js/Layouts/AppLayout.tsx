@@ -1,5 +1,5 @@
-import { Link, usePage } from '@inertiajs/react';
-import { BarChart3, Check, Download, Menu, MoreHorizontal, Plus, Settings, X } from 'lucide-react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { BarChart3, Check, Download, LogOut, Menu, MoreHorizontal, Plus, Settings, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { getStatusColor } from '@/Components/domain/StatusChip';
@@ -66,7 +66,8 @@ export function AppLayout({
     onArchiveAccount,
     children,
 }: AppLayoutProps) {
-    const { backupStatus } = usePage<PageProps>().props;
+    const { backupStatus, subscription } = usePage<PageProps>().props;
+    const isReadOnly = subscription?.isReadOnly ?? false;
     const resolvedBackupLabel = lastBackupLabel ?? backupStatus?.lastBackupLabel ?? null;
     const needsBackupReminder = backupStatus?.needsReminder ?? false;
     const [drawerOpen, setDrawerOpen] = useState(false);
@@ -380,6 +381,14 @@ export function AppLayout({
                         <Settings className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                         <span>Pengaturan</span>
                     </Link>
+                    <button
+                        type="button"
+                        onClick={() => router.post('/logout')}
+                        className="flex h-8 w-full items-center gap-1.5 rounded-[var(--r-sm)] text-[12px] leading-4 font-medium text-[var(--text-muted)] transition-colors duration-[var(--dur-fast)] hover:text-[var(--text)]"
+                    >
+                        <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                        <span>Keluar</span>
+                    </button>
                 </div>
             </section>
         </div>
@@ -454,7 +463,17 @@ export function AppLayout({
                     )}
                 </header>
 
-                <main className="min-w-0 flex-1 px-4 py-6 lg:px-8">{children}</main>
+                <main className="min-w-0 flex-1 px-4 py-6 lg:px-8">
+                    {isReadOnly && (
+                        <div
+                            role="status"
+                            className="mb-5 rounded-[var(--r-md)] border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2.5 text-[13px] leading-5 text-[var(--text-muted)]"
+                        >
+                            Masa aktif langganan berakhir (mode baca saja). Anda tetap dapat melihat dan mengekspor data, hubungi admin untuk memperpanjang.
+                        </div>
+                    )}
+                    {children}
+                </main>
             </div>
         </div>
     );

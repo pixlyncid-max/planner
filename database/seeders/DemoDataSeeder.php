@@ -5,11 +5,14 @@ namespace Database\Seeders;
 use App\Enums\ContentFormat;
 use App\Enums\ContentStatus;
 use App\Enums\Platform;
+use App\Enums\SubscriptionPlan;
+use App\Enums\UserRole;
 use App\Models\Account;
 use App\Models\ChecklistItem;
 use App\Models\ChecklistTemplate;
 use App\Models\Content;
 use App\Models\Pillar;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class DemoDataSeeder extends Seeder
@@ -19,13 +22,27 @@ class DemoDataSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->seedChecklistTemplates();
+        $demoUser = User::updateOrCreate(
+            ['email' => 'user@contentplanner.local'],
+            [
+                'name' => 'Kopi Senja Team',
+                'password' => 'password',
+                'role' => UserRole::User,
+                'subscription_plan' => SubscriptionPlan::Monthly,
+                'subscription_ends_at' => now()->addMonth(),
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ],
+        );
 
-        if (Account::query()->exists() || Content::query()->exists()) {
+        $this->seedChecklistTemplates($demoUser->id);
+
+        if (Account::query()->forUser($demoUser->id)->exists() || Content::query()->forUser($demoUser->id)->exists()) {
             return;
         }
 
         $kopiIg = Account::create([
+            'user_id' => $demoUser->id,
             'name' => 'Kopi Senja',
             'platform' => Platform::Instagram,
             'color' => '#e8883a',
@@ -34,6 +51,7 @@ class DemoDataSeeder extends Seeder
         ]);
 
         $kopiTiktok = Account::create([
+            'user_id' => $demoUser->id,
             'name' => 'Kopi Senja',
             'platform' => Platform::Tiktok,
             'color' => '#9b6ee8',
@@ -42,6 +60,7 @@ class DemoDataSeeder extends Seeder
         ]);
 
         $studioRina = Account::create([
+            'user_id' => $demoUser->id,
             'name' => 'Studio Rina',
             'platform' => Platform::Linkedin,
             'color' => '#4a86f0',
@@ -50,11 +69,11 @@ class DemoDataSeeder extends Seeder
         ]);
 
         $pillars = [
-            'Promosi' => Pillar::firstOrCreate(['name' => 'Promosi'], ['color' => '#e8883a']),
-            'Edukasi' => Pillar::firstOrCreate(['name' => 'Edukasi'], ['color' => '#4a86f0']),
-            'Portofolio' => Pillar::firstOrCreate(['name' => 'Portofolio'], ['color' => '#9b6ee8']),
-            'Personal' => Pillar::firstOrCreate(['name' => 'Personal'], ['color' => '#2fb5a8']),
-            'Tren' => Pillar::firstOrCreate(['name' => 'Tren'], ['color' => '#d9b13b']),
+            'Promosi' => Pillar::firstOrCreate(['user_id' => $demoUser->id, 'name' => 'Promosi'], ['color' => '#e8883a']),
+            'Edukasi' => Pillar::firstOrCreate(['user_id' => $demoUser->id, 'name' => 'Edukasi'], ['color' => '#4a86f0']),
+            'Portofolio' => Pillar::firstOrCreate(['user_id' => $demoUser->id, 'name' => 'Portofolio'], ['color' => '#9b6ee8']),
+            'Personal' => Pillar::firstOrCreate(['user_id' => $demoUser->id, 'name' => 'Personal'], ['color' => '#2fb5a8']),
+            'Tren' => Pillar::firstOrCreate(['user_id' => $demoUser->id, 'name' => 'Tren'], ['color' => '#d9b13b']),
         ];
 
         $items = [
@@ -138,6 +157,7 @@ class DemoDataSeeder extends Seeder
 
             $content = Content::create([
                 ...$item,
+                'user_id' => $demoUser->id,
                 'board_position' => $positions[$statusKey],
             ]);
 
@@ -145,9 +165,9 @@ class DemoDataSeeder extends Seeder
         }
     }
 
-    private function seedChecklistTemplates(): void
+    private function seedChecklistTemplates(int $userId): void
     {
-        if (ChecklistTemplate::query()->exists()) {
+        if (ChecklistTemplate::query()->forUser($userId)->exists()) {
             return;
         }
 
@@ -195,6 +215,7 @@ class DemoDataSeeder extends Seeder
         foreach ($templates as $format => $labels) {
             foreach ($labels as $index => $label) {
                 ChecklistTemplate::create([
+                    'user_id' => $userId,
                     'format' => $format,
                     'label' => $label,
                     'sort_order' => $index + 1,
@@ -206,6 +227,7 @@ class DemoDataSeeder extends Seeder
     private function seedChecklistForContent(Content $content): void
     {
         $templates = ChecklistTemplate::query()
+            ->where('user_id', $content->user_id)
             ->where('format', $content->format)
             ->orderBy('sort_order')
             ->get();

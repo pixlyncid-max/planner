@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Pillar;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -13,6 +14,7 @@ class PillarFactory extends Factory
     public function definition(): array
     {
         return [
+            'user_id' => User::factory(),
             'name' => fake()->unique()->word(),
             'color' => fake()->randomElement([
                 '#e8883a',

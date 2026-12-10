@@ -38,8 +38,9 @@ class WeeklyTargetProgressTest extends TestCase
         Carbon::setTestNow(Carbon::create(2026, 12, 10, 12, 0, 0, 'Asia/Jakarta'));
 
         $this->seed(DemoDataSeeder::class);
+        $demoUser = User::query()->where('email', 'user@contentplanner.local')->firstOrFail();
 
-        $this->actingAs($this->user)
+        $this->actingAs($demoUser)
             ->get('/konten')
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -63,7 +64,7 @@ class WeeklyTargetProgressTest extends TestCase
     {
         Carbon::setTestNow(Carbon::create(2026, 12, 10, 10, 0, 0, 'Asia/Jakarta'));
 
-        $account = Account::factory()->create(['weekly_target' => 5]);
+        $account = Account::factory()->create(['user_id' => $this->user->id, 'weekly_target' => 5]);
 
         // Inside week (Mon 2026-12-07 .. Sun 2026-12-13) and valid statuses
         Content::factory()->create(['account_id' => $account->id, 'status' => ContentStatus::Scheduled, 'publish_at' => '2026-12-07 00:00:00']);
@@ -81,7 +82,7 @@ class WeeklyTargetProgressTest extends TestCase
         // Unscheduled
         Content::factory()->create(['account_id' => $account->id, 'status' => ContentStatus::Scheduled, 'publish_at' => null]);
 
-        $counts = app(WeeklyTargetProgress::class)->countsByAccount();
+        $counts = app(WeeklyTargetProgress::class)->countsByAccount($this->user->id);
 
         $this->assertSame(2, $counts->get($account->id, 0));
     }
@@ -94,7 +95,7 @@ class WeeklyTargetProgressTest extends TestCase
         $utcReference = Carbon::create(2026, 12, 6, 18, 0, 0, 'UTC');
         Carbon::setTestNow($utcReference);
 
-        $account = Account::factory()->create(['weekly_target' => 2]);
+        $account = Account::factory()->create(['user_id' => $this->user->id, 'weekly_target' => 2]);
 
         // Stored in app timezone (Asia/Jakarta): Monday 2026-12-07 09:00:00
         Content::factory()->create([
@@ -110,7 +111,7 @@ class WeeklyTargetProgressTest extends TestCase
             'publish_at' => '2026-12-06 23:00:00',
         ]);
 
-        $counts = app(WeeklyTargetProgress::class)->countsByAccount();
+        $counts = app(WeeklyTargetProgress::class)->countsByAccount($this->user->id);
 
         $this->assertSame(1, $counts->get($account->id, 0));
     }

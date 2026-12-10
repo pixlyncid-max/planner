@@ -19,6 +19,7 @@ class Content extends Model
     use HasFactory;
 
     protected $fillable = [
+        'user_id',
         'account_id',
         'pillar_id',
         'title',
@@ -45,6 +46,14 @@ class Content extends Model
     }
 
     /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
      * @return BelongsTo<Account, $this>
      */
     public function account(): BelongsTo
@@ -66,6 +75,15 @@ class Content extends Model
     public function checklistItems(): HasMany
     {
         return $this->hasMany(ChecklistItem::class)->orderBy('sort_order');
+    }
+
+    /**
+     * @param  Builder<Content>  $query
+     * @return Builder<Content>
+     */
+    public function scopeForUser(Builder $query, int $userId): Builder
+    {
+        return $query->where('user_id', $userId);
     }
 
     /**

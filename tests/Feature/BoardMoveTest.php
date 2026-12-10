@@ -25,7 +25,7 @@ class BoardMoveTest extends TestCase
 
     public function test_can_reorder_cards_within_same_column(): void
     {
-        $account = Account::factory()->create();
+        $account = Account::factory()->create(['user_id' => $this->user->id]);
         $first = Content::factory()->create([
             'account_id' => $account->id,
             'status' => ContentStatus::Idea,
@@ -57,7 +57,7 @@ class BoardMoveTest extends TestCase
 
     public function test_moving_across_columns_shifts_positions_in_source_and_target(): void
     {
-        $account = Account::factory()->create();
+        $account = Account::factory()->create(['user_id' => $this->user->id]);
         $idea1 = Content::factory()->create([
             'account_id' => $account->id,
             'status' => ContentStatus::Idea,
@@ -91,6 +91,7 @@ class BoardMoveTest extends TestCase
     public function test_moving_to_review_rejects_when_checklist_incomplete(): void
     {
         $content = Content::factory()->create([
+            'user_id' => $this->user->id,
             'status' => ContentStatus::Production,
             'board_position' => 1,
         ]);
@@ -119,6 +120,7 @@ class BoardMoveTest extends TestCase
     public function test_moving_to_review_succeeds_when_checklist_complete_or_empty(): void
     {
         $withComplete = Content::factory()->create([
+            'user_id' => $this->user->id,
             'status' => ContentStatus::Production,
             'board_position' => 1,
         ]);
@@ -128,6 +130,7 @@ class BoardMoveTest extends TestCase
         ]);
 
         $withoutChecklist = Content::factory()->create([
+            'user_id' => $this->user->id,
             'status' => ContentStatus::Production,
             'board_position' => 2,
         ]);
@@ -153,6 +156,7 @@ class BoardMoveTest extends TestCase
     public function test_moving_to_scheduled_requires_publish_date_and_caption(): void
     {
         $content = Content::factory()->create([
+            'user_id' => $this->user->id,
             'status' => ContentStatus::Review,
             'publish_at' => null,
             'caption' => null,
@@ -188,6 +192,7 @@ class BoardMoveTest extends TestCase
     public function test_moving_to_published_requires_publish_date(): void
     {
         $content = Content::factory()->create([
+            'user_id' => $this->user->id,
             'status' => ContentStatus::Scheduled,
             'publish_at' => null,
             'board_position' => 1,
@@ -217,6 +222,7 @@ class BoardMoveTest extends TestCase
     public function test_backward_move_is_always_allowed(): void
     {
         $content = Content::factory()->create([
+            'user_id' => $this->user->id,
             'status' => ContentStatus::Published,
             'publish_at' => null,
             'caption' => null,

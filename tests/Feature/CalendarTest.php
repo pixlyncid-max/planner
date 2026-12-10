@@ -25,7 +25,7 @@ class CalendarTest extends TestCase
     public function test_calendar_view_returns_only_contents_in_visible_month_range_and_unscheduled(): void
     {
         // December 2026 grid (Mon-Sun) spans 2026-11-30 through 2027-01-03.
-        $account = Account::factory()->create();
+        $account = Account::factory()->create(['user_id' => $this->user->id]);
         Content::factory()->create(['account_id' => $account->id, 'title' => 'November outside', 'publish_at' => '2026-11-29 10:00:00']);
         Content::factory()->create(['account_id' => $account->id, 'title' => 'Grid start', 'publish_at' => '2026-11-30 09:00:00']);
         Content::factory()->create(['account_id' => $account->id, 'title' => 'Mid December', 'publish_at' => '2026-12-15 12:00:00']);
@@ -51,6 +51,7 @@ class CalendarTest extends TestCase
     public function test_reschedule_updates_date_and_preserves_existing_time(): void
     {
         $content = Content::factory()->create([
+            'user_id' => $this->user->id,
             'publish_at' => '2026-12-10 14:30:00',
         ]);
 
@@ -66,6 +67,7 @@ class CalendarTest extends TestCase
     public function test_unscheduled_content_can_be_scheduled_via_reschedule(): void
     {
         $content = Content::factory()->create([
+            'user_id' => $this->user->id,
             'publish_at' => null,
         ]);
 
@@ -80,8 +82,8 @@ class CalendarTest extends TestCase
 
     public function test_account_and_search_filters_apply_to_calendar_and_unscheduled_panel(): void
     {
-        $accountA = Account::factory()->create();
-        $accountB = Account::factory()->create();
+        $accountA = Account::factory()->create(['user_id' => $this->user->id]);
+        $accountB = Account::factory()->create(['user_id' => $this->user->id]);
 
         Content::factory()->create(['account_id' => $accountA->id, 'title' => 'Kopi pagi', 'publish_at' => '2026-12-10']);
         Content::factory()->create(['account_id' => $accountB->id, 'title' => 'Kopi sore', 'publish_at' => '2026-12-10']);

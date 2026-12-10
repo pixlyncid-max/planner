@@ -12,10 +12,12 @@ class AccountController extends Controller
 {
     public function store(StoreAccountRequest $request): RedirectResponse
     {
-        $nextOrder = ((int) Account::query()->max('sort_order')) + 1;
+        $userId = $request->user()->id;
+        $nextOrder = ((int) Account::query()->forUser($userId)->max('sort_order')) + 1;
 
         Account::create([
             ...$request->validated(),
+            'user_id' => $userId,
             'sort_order' => $nextOrder,
         ]);
 
@@ -24,6 +26,8 @@ class AccountController extends Controller
 
     public function update(UpdateAccountRequest $request, Account $account): RedirectResponse
     {
+        abort_if($account->user_id !== $request->user()->id, 403);
+
         $account->update($request->validated());
 
         return back()->with('success', 'Akun diperbarui');
@@ -31,6 +35,8 @@ class AccountController extends Controller
 
     public function archive(Account $account, ArchiveAccount $action): RedirectResponse
     {
+        abort_if($account->user_id !== request()->user()->id, 403);
+
         $action->handle($account);
 
         return back()->with('success', 'Akun diarsipkan');

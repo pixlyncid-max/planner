@@ -11,6 +11,7 @@ class ApplyChecklistTemplate
     public function handle(Content $content): void
     {
         $templates = ChecklistTemplate::query()
+            ->where('user_id', $content->user_id)
             ->where('format', $content->format)
             ->orderBy('sort_order')
             ->get(['label', 'sort_order']);

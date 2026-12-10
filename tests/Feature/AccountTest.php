@@ -67,6 +67,7 @@ class AccountTest extends TestCase
     public function test_authenticated_user_can_update_account(): void
     {
         $account = Account::factory()->create([
+            'user_id' => $this->user->id,
             'name' => 'Akun Lama',
             'platform' => Platform::Instagram,
             'color' => '#e8883a',
@@ -94,7 +95,7 @@ class AccountTest extends TestCase
 
     public function test_archiving_account_with_contents_preserves_contents_and_hides_account(): void
     {
-        $account = Account::factory()->create(['name' => 'Kopi Senja']);
+        $account = Account::factory()->create(['user_id' => $this->user->id, 'name' => 'Kopi Senja']);
         $content = Content::factory()->create(['account_id' => $account->id]);
 
         $response = $this->actingAs($this->user)->post("/accounts/{$account->id}/archive");
@@ -116,8 +117,8 @@ class AccountTest extends TestCase
 
     public function test_content_page_shares_active_accounts_and_filters_by_account_query(): void
     {
-        $accountA = Account::factory()->create(['name' => 'Akun A', 'sort_order' => 1]);
-        $accountB = Account::factory()->create(['name' => 'Akun B', 'sort_order' => 2]);
+        $accountA = Account::factory()->create(['user_id' => $this->user->id, 'name' => 'Akun A', 'sort_order' => 1]);
+        $accountB = Account::factory()->create(['user_id' => $this->user->id, 'name' => 'Akun B', 'sort_order' => 2]);
         Content::factory()->count(2)->create(['account_id' => $accountA->id]);
         Content::factory()->count(1)->create(['account_id' => $accountB->id]);
 

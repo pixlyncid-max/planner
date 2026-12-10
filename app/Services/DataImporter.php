@@ -43,16 +43,16 @@ class DataImporter
      *
      * @throws ValidationException
      */
-    public function import(string $rawJson, string $mode): array
+    public function import(string $rawJson, string $mode, int $userId): array
     {
         $payload = $this->parseAndValidate($rawJson);
 
-        return DB::transaction(function () use ($payload, $mode): array {
+        return DB::transaction(function () use ($payload, $mode, $userId): array {
             if ($mode === 'replace') {
-                return $this->replaceAll($payload);
+                return $this->replaceAll($payload, $userId);
             }
 
-            return $this->merge($payload);
+            return $this->merge($payload, $userId);
         });
     }
 
@@ -177,18 +177,18 @@ class DataImporter
      * @param  array<string, mixed>  $payload
      * @return array<string, int>
      */
-    private function replaceAll(array $payload): array
+    private function replaceAll(array $payload, int $userId): array
     {
-        ChecklistItem::query()->delete();
-        Content::query()->delete();
-        Pillar::query()->delete();
-        Account::query()->delete();
-        ChecklistTemplate::query()->delete();
+        ChecklistItem::query()->whereHas('content', fn ($q) => $q->where('user_id', $userId))->delete();
+        Content::query()->forUser($userId)->delete();
+        Pillar::query()->forUser($userId)->delete();
+        Account::query()->forUser($userId)->delete();
+        ChecklistTemplate::query()->forUser($userId)->delete();
 
+        $accountMap = [];
         foreach ($payload['accounts'] as $row) {
-            $account = new Account;
-            $account->forceFill([
-                'id' => $row['id'],
+            $account = Account::create([
+                'user_id' => $userId,
                 'name' => $row['name'],
                 'platform' => $row['platform'],
                 'color' => $row['color'],
@@ -196,26 +196,26 @@ class DataImporter
                 'sort_order' => (int) ($row['sort_order'] ?? 0),
                 'archived_at' => $row['archived_at'] ?? null,
             ]);
-            $account->save();
+            $accountMap[$row['id']] = $account->id;
         }
 
+        $pillarMap = [];
         foreach ($payload['pillars'] as $row) {
-            $pillar = new Pillar;
-            $pillar->forceFill([
-                'id' => $row['id'],
+            $pillar = Pillar::create([
+                'user_id' => $userId,
                 'name' => $row['name'],
                 'color' => $row['color'],
                 'archived_at' => $row['archived_at'] ?? null,
             ]);
-            $pillar->save();
+            $pillarMap[$row['id']] = $pillar->id;
         }
 
+        $contentMap = [];
         foreach ($payload['contents'] as $row) {
-            $content = new Content;
-            $content->forceFill([
-                'id' => $row['id'],
-                'account_id' => $row['account_id'],
-                'pillar_id' => $row['pillar_id'] ?? null,
+            $content = Content::create([
+                'user_id' => $userId,
+                'account_id' => $accountMap[$row['account_id']],
+                'pillar_id' => isset($row['pillar_id']) ? ($pillarMap[$row['pillar_id']] ?? null) : null,
                 'title' => $row['title'],
                 'format' => $row['format'],
                 'status' => $row['status'],
@@ -225,30 +225,25 @@ class DataImporter
                 'asset_url' => $row['asset_url'] ?? null,
                 'board_position' => (int) ($row['board_position'] ?? 0),
             ]);
-            $content->save();
+            $contentMap[$row['id']] = $content->id;
         }
 
         foreach ($payload['checklist_items'] as $row) {
-            $item = new ChecklistItem;
-            $item->forceFill([
-                'id' => $row['id'],
-                'content_id' => $row['content_id'],
+            ChecklistItem::create([
+                'content_id' => $contentMap[$row['content_id']],
                 'label' => $row['label'],
                 'is_done' => (bool) ($row['is_done'] ?? false),
                 'sort_order' => (int) ($row['sort_order'] ?? 0),
             ]);
-            $item->save();
         }
 
         foreach ($payload['checklist_templates'] as $row) {
-            $template = new ChecklistTemplate;
-            $template->forceFill([
-                'id' => $row['id'],
+            ChecklistTemplate::create([
+                'user_id' => $userId,
                 'format' => $row['format'],
                 'label' => $row['label'],
                 'sort_order' => (int) ($row['sort_order'] ?? 0),
             ]);
-            $template->save();
         }
 
         return [
@@ -264,11 +259,12 @@ class DataImporter
      * @param  array<string, mixed>  $payload
      * @return array<string, int>
      */
-    private function merge(array $payload): array
+    private function merge(array $payload, int $userId): array
     {
         $accountMap = [];
         foreach ($payload['accounts'] as $row) {
             $existing = Account::query()
+                ->forUser($userId)
                 ->where('name', $row['name'])
                 ->where('platform', $row['platform'])
                 ->first();
@@ -277,6 +273,7 @@ class DataImporter
                 $accountMap[$row['id']] = $existing->id;
             } else {
                 $created = Account::create([
+                    'user_id' => $userId,
                     'name' => $row['name'],
                     'platform' => $row['platform'],
                     'color' => $row['color'],
@@ -290,12 +287,13 @@ class DataImporter
 
         $pillarMap = [];
         foreach ($payload['pillars'] as $row) {
-            $existing = Pillar::query()->where('name', $row['name'])->first();
+            $existing = Pillar::query()->forUser($userId)->where('name', $row['name'])->first();
 
             if ($existing) {
                 $pillarMap[$row['id']] = $existing->id;
             } else {
                 $created = Pillar::create([
+                    'user_id' => $userId,
                     'name' => $row['name'],
                     'color' => $row['color'],
                     'archived_at' => $row['archived_at'] ?? null,
@@ -312,6 +310,7 @@ class DataImporter
             $publishAt = $row['publish_at'] ?? null;
 
             $existingQuery = Content::query()
+                ->forUser($userId)
                 ->where('account_id', $mappedAccountId)
                 ->where('title', $row['title']);
 
@@ -326,6 +325,7 @@ class DataImporter
             }
 
             $created = Content::create([
+                'user_id' => $userId,
                 'account_id' => $mappedAccountId,
                 'pillar_id' => $mappedPillarId,
                 'title' => $row['title'],
@@ -359,6 +359,7 @@ class DataImporter
         $insertedTemplates = 0;
         foreach ($payload['checklist_templates'] as $row) {
             $exists = ChecklistTemplate::query()
+                ->forUser($userId)
                 ->where('format', $row['format'])
                 ->where('label', $row['label'])
                 ->exists();
@@ -368,6 +369,7 @@ class DataImporter
             }
 
             ChecklistTemplate::create([
+                'user_id' => $userId,
                 'format' => $row['format'],
                 'label' => $row['label'],
                 'sort_order' => (int) ($row['sort_order'] ?? 0),

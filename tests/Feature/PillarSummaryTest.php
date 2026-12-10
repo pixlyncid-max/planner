@@ -26,10 +26,10 @@ class PillarSummaryTest extends TestCase
 
     public function test_pillar_summary_counts_by_month_including_empty_pillars_and_unassigned(): void
     {
-        $account = Account::factory()->create();
-        $edukasi = Pillar::factory()->create(['name' => 'Edukasi']);
-        $promosi = Pillar::factory()->create(['name' => 'Promosi']);
-        Pillar::factory()->create(['name' => 'Tren']); // Empty in Dec 2026
+        $account = Account::factory()->create(['user_id' => $this->user->id]);
+        $edukasi = Pillar::factory()->create(['user_id' => $this->user->id, 'name' => 'Edukasi']);
+        $promosi = Pillar::factory()->create(['user_id' => $this->user->id, 'name' => 'Promosi']);
+        Pillar::factory()->create(['user_id' => $this->user->id, 'name' => 'Tren']); // Empty in Dec 2026
 
         Content::factory()->create([
             'account_id' => $account->id,
@@ -87,9 +87,9 @@ class PillarSummaryTest extends TestCase
 
     public function test_pillar_summary_respects_account_filter(): void
     {
-        $accountA = Account::factory()->create();
-        $accountB = Account::factory()->create();
-        $edukasi = Pillar::factory()->create(['name' => 'Edukasi']);
+        $accountA = Account::factory()->create(['user_id' => $this->user->id]);
+        $accountB = Account::factory()->create(['user_id' => $this->user->id]);
+        $edukasi = Pillar::factory()->create(['user_id' => $this->user->id, 'name' => 'Edukasi']);
 
         Content::factory()->count(2)->create([
             'account_id' => $accountA->id,
@@ -114,9 +114,9 @@ class PillarSummaryTest extends TestCase
 
     public function test_table_filter_by_pillar_and_month_matches_summary_counts(): void
     {
-        $account = Account::factory()->create();
-        $edukasi = Pillar::factory()->create(['name' => 'Edukasi']);
-        $promosi = Pillar::factory()->create(['name' => 'Promosi']);
+        $account = Account::factory()->create(['user_id' => $this->user->id]);
+        $edukasi = Pillar::factory()->create(['user_id' => $this->user->id, 'name' => 'Edukasi']);
+        $promosi = Pillar::factory()->create(['user_id' => $this->user->id, 'name' => 'Promosi']);
 
         Content::factory()->count(2)->create([
             'account_id' => $account->id,

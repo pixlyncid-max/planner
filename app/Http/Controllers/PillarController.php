@@ -18,12 +18,13 @@ class PillarController extends Controller
 {
     public function index(Request $request): Response
     {
+        $userId = $request->user()->id;
         $rawAccountId = $request->query('akun');
         $activeAccountId = null;
 
         if (is_numeric($rawAccountId)) {
             $candidateId = (int) $rawAccountId;
-            if (Account::query()->active()->whereKey($candidateId)->exists()) {
+            if (Account::query()->forUser($userId)->active()->whereKey($candidateId)->exists()) {
                 $activeAccountId = $candidateId;
             }
         }
@@ -36,6 +37,7 @@ class PillarController extends Controller
         $monthDate = CarbonImmutable::createFromFormat('Y-m', $activeMonth)->startOfMonth();
 
         $grouped = Content::query()
+            ->forUser($userId)
             ->whereHas('account', fn (Builder $q) => $q->active())
             ->forAccount($activeAccountId)
             ->inMonth($monthDate)
@@ -61,6 +63,7 @@ class PillarController extends Controller
         }
 
         $pillars = Pillar::query()
+            ->forUser($userId)
             ->active()
             ->orderBy('name')
             ->get(['id', 'name', 'color']);
@@ -85,7 +88,10 @@ class PillarController extends Controller
 
     public function store(StorePillarRequest $request): RedirectResponse
     {
-        Pillar::create($request->validated());
+        Pillar::create([
+            ...$request->validated(),
+            'user_id' => $request->user()->id,
+        ]);
 
         return back()->with('success', 'Pilar ditambahkan');
     }

@@ -55,12 +55,13 @@ class AuditAndPerformanceTest extends TestCase
     public function test_2000_contents_render_without_n_plus_one_queries(): void
     {
         $user = User::factory()->create();
-        $accounts = Account::factory()->count(3)->create();
-        $pillars = Pillar::factory()->count(5)->create();
+        $accounts = Account::factory()->count(3)->create(['user_id' => $user->id]);
+        $pillars = Pillar::factory()->count(5)->create(['user_id' => $user->id]);
 
         Content::factory()
             ->count(2000)
             ->sequence(fn ($seq) => [
+                'user_id' => $user->id,
                 'account_id' => $accounts[$seq->index % 3]->id,
                 'pillar_id' => $pillars[$seq->index % 5]->id,
                 'publish_at' => '2026-12-'.str_pad((string) (($seq->index % 28) + 1), 2, '0', STR_PAD_LEFT).' 00:00:00',

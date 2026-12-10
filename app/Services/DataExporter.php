@@ -13,17 +13,30 @@ class DataExporter
     public const SCHEMA_VERSION = 1;
 
     /**
-     * Build a complete JSON-serializable snapshot of all planner data.
+     * Build a JSON-serializable snapshot (scoped to a user when $userId is provided).
      *
      * @return array<string, mixed>
      */
-    public function exportJsonArray(): array
+    public function exportJsonArray(?int $userId = null): array
     {
+        $accountsQuery = Account::query()->orderBy('id');
+        $pillarsQuery = Pillar::query()->orderBy('id');
+        $contentsQuery = Content::query()->orderBy('id');
+        $checklistItemsQuery = ChecklistItem::query()->orderBy('id');
+        $templatesQuery = ChecklistTemplate::query()->orderBy('id');
+
+        if ($userId !== null) {
+            $accountsQuery->forUser($userId);
+            $pillarsQuery->forUser($userId);
+            $contentsQuery->forUser($userId);
+            $checklistItemsQuery->whereHas('content', fn ($q) => $q->where('user_id', $userId));
+            $templatesQuery->forUser($userId);
+        }
+
         return [
             'schema_version' => self::SCHEMA_VERSION,
             'exported_at' => now()->toIso8601String(),
-            'accounts' => Account::query()
-                ->orderBy('id')
+            'accounts' => $accountsQuery
                 ->get()
                 ->map(fn (Account $account) => [
                     'id' => $account->id,
@@ -37,8 +50,7 @@ class DataExporter
                     'updated_at' => $account->updated_at?->toIso8601String(),
                 ])
                 ->all(),
-            'pillars' => Pillar::query()
-                ->orderBy('id')
+            'pillars' => $pillarsQuery
                 ->get()
                 ->map(fn (Pillar $pillar) => [
                     'id' => $pillar->id,
@@ -49,8 +61,7 @@ class DataExporter
                     'updated_at' => $pillar->updated_at?->toIso8601String(),
                 ])
                 ->all(),
-            'contents' => Content::query()
-                ->orderBy('id')
+            'contents' => $contentsQuery
                 ->get()
                 ->map(fn (Content $content) => [
                     'id' => $content->id,
@@ -68,8 +79,7 @@ class DataExporter
                     'updated_at' => $content->updated_at?->toIso8601String(),
                 ])
                 ->all(),
-            'checklist_items' => ChecklistItem::query()
-                ->orderBy('id')
+            'checklist_items' => $checklistItemsQuery
                 ->get()
                 ->map(fn (ChecklistItem $item) => [
                     'id' => $item->id,
@@ -79,8 +89,7 @@ class DataExporter
                     'sort_order' => $item->sort_order,
                 ])
                 ->all(),
-            'checklist_templates' => ChecklistTemplate::query()
-                ->orderBy('id')
+            'checklist_templates' => $templatesQuery
                 ->get()
                 ->map(fn (ChecklistTemplate $template) => [
                     'id' => $template->id,
@@ -95,9 +104,9 @@ class DataExporter
     /**
      * Build UTF-8 with BOM CSV of contents, optionally filtered by active account.
      */
-    public function exportCsv(?int $accountId = null): string
+    public function exportCsv(?int $accountId = null, ?int $userId = null): string
     {
-        $contents = Content::query()
+        $query = Content::query()
             ->with(['account', 'pillar'])
             ->withCount([
                 'checklistItems as checklist_total',
@@ -105,8 +114,13 @@ class DataExporter
             ])
             ->whereHas('account', fn ($q) => $q->active())
             ->forAccount($accountId)
-            ->orderedForTable()
-            ->get();
+            ->orderedForTable();
+
+        if ($userId !== null) {
+            $query->forUser($userId);
+        }
+
+        $contents = $query->get();
 
         $stream = fopen('php://temp', 'r+');
         fwrite($stream, "\xEF\xBB\xBF");

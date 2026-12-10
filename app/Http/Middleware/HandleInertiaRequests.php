@@ -42,12 +42,24 @@ class HandleInertiaRequests extends Middleware
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
+                    'role' => $user->role->value,
                 ] : null,
             ],
-            'accounts' => fn () => $user
-                ? (function () use ($request) {
-                    $weeklyCounts = app(WeeklyTargetProgress::class)->countsByAccount();
+            'subscription' => fn () => $user && ! $user->isAdmin() ? [
+                'plan' => $user->subscription_plan?->value,
+                'planLabel' => $user->subscription_plan?->label() ?? 'Belum ada paket',
+                'endsAt' => $user->subscription_ends_at?->format('Y-m-d'),
+                'endsAtLabel' => $user->subscription_ends_at
+                    ? $this->formatIndonesianDate(CarbonImmutable::instance($user->subscription_ends_at))
+                    : null,
+                'isActive' => $user->hasActiveSubscription(),
+                'isReadOnly' => ! $user->hasActiveSubscription(),
+            ] : null,
+            'accounts' => fn () => $user && ! $user->isAdmin()
+                ? (function () use ($request, $user) {
+                    $weeklyCounts = app(WeeklyTargetProgress::class)->countsByAccount($user->id);
                     $accounts = Account::query()
+                        ->forUser($user->id)
                         ->active()
                         ->withCount('contents')
                         ->orderBy('sort_order')
@@ -60,8 +72,11 @@ class HandleInertiaRequests extends Middleware
                     return AccountResource::collection($accounts)->resolve($request);
                 })()
                 : [],
-            'totalContentCount' => fn () => $user
-                ? Content::query()->whereHas('account', fn ($q) => $q->active())->count()
+            'totalContentCount' => fn () => $user && ! $user->isAdmin()
+                ? Content::query()
+                    ->forUser($user->id)
+                    ->whereHas('account', fn ($q) => $q->active())
+                    ->count()
                 : 0,
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
@@ -98,9 +113,8 @@ class HandleInertiaRequests extends Middleware
             }
         }
 
-        $months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
         $label = $latestTimestamp
-            ? $latestTimestamp->format('d').' '.$months[$latestTimestamp->month - 1].' '.$latestTimestamp->format('Y')
+            ? $this->formatIndonesianDate($latestTimestamp)
             : null;
 
         $needsReminder = $latestTimestamp === null || $latestTimestamp->lt(now()->subDays(7));
@@ -109,5 +123,12 @@ class HandleInertiaRequests extends Middleware
             'lastBackupLabel' => $label,
             'needsReminder' => $needsReminder,
         ];
+    }
+
+    private function formatIndonesianDate(CarbonImmutable $date): string
+    {
+        $months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+        return $date->format('d').' '.$months[$date->month - 1].' '.$date->format('Y');
     }
 }
