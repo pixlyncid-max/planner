@@ -30,6 +30,7 @@ class AdminUserSeeder extends Seeder
                 'password' => $password,
                 'role' => Role::Admin,
                 'is_active' => true,
+                'must_change_password' => false,
                 'theme_preference' => ThemePreference::Dark,
                 'email_verified_at' => now(),
             ],

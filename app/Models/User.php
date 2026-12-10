@@ -29,6 +29,7 @@ class User extends Authenticatable
         'password',
         'role',
         'is_active',
+        'must_change_password',
         'theme_preference',
         'last_login_at',
     ];
@@ -55,6 +56,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => Role::class,
             'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
             'theme_preference' => ThemePreference::class,
             'last_login_at' => 'datetime',
         ];

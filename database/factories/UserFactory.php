@@ -35,6 +35,7 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'role' => Role::Owner,
             'is_active' => true,
+            'must_change_password' => false,
             'theme_preference' => ThemePreference::Dark,
             'last_login_at' => null,
             'remember_token' => Str::random(10),
@@ -72,6 +73,13 @@ class UserFactory extends Factory
     /**
      * Indicate that the model's email address should be unverified.
      */
+    public function mustChangePassword(): static
+    {
+        return $this->state(fn () => [
+            'must_change_password' => true,
+        ]);
+    }
+
     public function unverified(): static
     {
         return $this->state(fn () => [

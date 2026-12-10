@@ -51,6 +51,7 @@ class DemoDataSeeder extends Seeder
                 'password' => Hash::make('password'),
                 'role' => Role::Owner,
                 'is_active' => true,
+                'must_change_password' => false,
                 'theme_preference' => ThemePreference::Dark,
                 'email_verified_at' => now(),
             ]);
@@ -76,6 +77,7 @@ class DemoDataSeeder extends Seeder
                 'password' => Hash::make('password'),
                 'role' => Role::Member,
                 'is_active' => true,
+                'must_change_password' => false,
                 'theme_preference' => ThemePreference::Dark,
                 'email_verified_at' => now(),
             ],

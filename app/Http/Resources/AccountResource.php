@@ -23,6 +23,7 @@ class AccountResource extends JsonResource
             'platformLabel' => $this->platform->label(),
             'color' => $this->color,
             'weeklyTarget' => $this->weekly_target,
+            'monthlyTarget' => $this->monthly_target,
             'weeklyCount' => (int) ($this->weekly_count ?? 0),
             'contentCount' => (int) ($this->contents_count ?? 0),
         ];

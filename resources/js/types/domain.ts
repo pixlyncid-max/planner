@@ -41,6 +41,7 @@ export interface SidebarAccount {
     platformLabel: string;
     color: string;
     weeklyTarget: number;
+    monthlyTarget?: number;
     weeklyCount: number;
     contentCount: number;
 }

@@ -15,9 +15,9 @@ import {
     verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import axios from 'axios';
-import { ArrowLeft, Download, GripVertical, Plus, Trash2, Upload } from 'lucide-react';
+import { Download, GripVertical, Plus, Trash2, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, CSSProperties, FormEvent } from 'react';
 import { Button } from '@/Components/ui/Button';
@@ -28,12 +28,48 @@ import { Tabs } from '@/Components/ui/Tabs';
 import type { TabItem } from '@/Components/ui/Tabs';
 import { Toast } from '@/Components/ui/Toast';
 import type { ToastVariant } from '@/Components/ui/Toast';
+import { AccountsTab } from '@/features/accounts/components/AccountsTab';
+import type {
+    AdminContact,
+    PlanInfo,
+    SettingsAccountItem,
+} from '@/features/accounts/components/AccountsTab';
+import { PillarsTab } from '@/features/pillars/components/PillarsTab';
+import type { SettingsPillarItem } from '@/features/pillars/components/PillarsTab';
+import { AppearanceTab } from '@/features/settings/components/AppearanceTab';
+import { PlanTab } from '@/features/settings/components/PlanTab';
+import { ProfileTab } from '@/features/settings/components/ProfileTab';
+import { CustomerAppLayout } from '@/Layouts/CustomerAppLayout';
 import type { PageProps } from '@/types';
-import type { ChecklistTemplateItem, ContentFormatValue } from '@/types/domain';
+import type { ChecklistTemplateItem, ContentFormatValue, PlatformValue } from '@/types/domain';
+
+type SettingsSection =
+    | 'profil'
+    | 'tampilan'
+    | 'akun'
+    | 'pilar'
+    | 'paket'
+    | 'data'
+    | 'template';
 
 interface SettingsIndexProps {
+    accountsList: SettingsAccountItem[];
+    pillarsList: SettingsPillarItem[];
     templates: ChecklistTemplateItem[];
     formats: Array<{ id: ContentFormatValue; label: string }>;
+    platforms: Array<{ id: PlatformValue; label: string }>;
+    palette: string[];
+    planInfo: PlanInfo;
+    adminContact: AdminContact;
+    isOwner: boolean;
+}
+
+interface ImportPreviewCounts {
+    accounts: number;
+    pillars: number;
+    contents: number;
+    checklist_items: number;
+    checklist_templates: number;
 }
 
 interface SortableTemplateRowProps {
@@ -105,46 +141,48 @@ function SortableTemplateRow({
                         }
                     }}
                     autoFocus
-                    aria-label="Edit teks template"
-                    maxLength={160}
-                    className="h-7 min-w-0 flex-1 rounded-[var(--r-xs)] border border-[var(--border-strong)] bg-[var(--bg)] px-2 text-[13px] text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                    className="h-7 flex-1 rounded-[var(--r-xs)] border border-[var(--border-strong)] bg-[var(--bg)] px-2 text-[13px] text-[var(--text)]"
                 />
             ) : (
                 <button
                     type="button"
                     onClick={() => setEditing(true)}
-                    className="min-w-0 flex-1 truncate text-left text-[13px] text-[var(--text)]"
+                    className="flex-1 text-left text-[13px] text-[var(--text)] hover:text-[var(--accent)]"
                 >
                     {template.label}
                 </button>
             )}
 
             <IconButton
-                aria-label={`Hapus ${template.label}`}
+                aria-label={`Hapus template ${template.label}`}
                 onClick={() => onDelete(template)}
-                className="h-7 w-7 opacity-70 hover:opacity-100"
+                className="h-7 w-7 text-[var(--text-faint)] hover:text-[var(--danger)]"
             >
-                <Trash2 className="h-3.5 w-3.5 text-[var(--text-muted)] hover:text-[var(--danger)]" strokeWidth={1.5} />
+                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
             </IconButton>
         </div>
     );
 }
 
-interface ImportPreviewCounts {
-    accounts: number;
-    pillars: number;
-    contents: number;
-    checklist_items: number;
-    checklist_templates: number;
-}
+export default function Index({
+    accountsList,
+    pillarsList,
+    templates,
+    formats,
+    platforms,
+    palette,
+    planInfo,
+    adminContact,
+    isOwner,
+}: SettingsIndexProps) {
+    const { flash, backupStatus, subscription } = usePage<PageProps>().props;
+    const isReadOnly = Boolean(subscription?.isReadOnly);
 
-export default function Index({ templates, formats }: SettingsIndexProps) {
-    const { flash, backupStatus } = usePage<PageProps>().props;
+    const [activeSection, setActiveSection] = useState<SettingsSection>('profil');
     const [activeFormat, setActiveFormat] = useState<ContentFormatValue>(
         formats[0]?.id ?? 'reels',
     );
-    const [localTemplates, setLocalTemplates] =
-        useState<ChecklistTemplateItem[]>(templates);
+    const [localTemplates, setLocalTemplates] = useState<ChecklistTemplateItem[]>(templates);
     const [newLabel, setNewLabel] = useState('');
     const [saving, setSaving] = useState(false);
 
@@ -153,8 +191,8 @@ export default function Index({ templates, formats }: SettingsIndexProps) {
     const [previewCounts, setPreviewCounts] = useState<ImportPreviewCounts | null>(null);
     const [importError, setImportError] = useState<string | null>(null);
     const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
-    const [importing, setImporting] = useState(false);
     const [confirmReplaceOpen, setConfirmReplaceOpen] = useState(false);
+    const [importing, setImporting] = useState(false);
 
     const [toast, setToast] = useState<{
         message: string;
@@ -178,6 +216,23 @@ export default function Index({ templates, formats }: SettingsIndexProps) {
         useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
     );
 
+    const sectionTabs: TabItem<SettingsSection>[] = useMemo(() => {
+        const items: TabItem<SettingsSection>[] = [
+            { id: 'profil', label: 'Profil' },
+            { id: 'tampilan', label: 'Tampilan' },
+            { id: 'akun', label: 'Akun media sosial' },
+            { id: 'pilar', label: 'Pilar konten' },
+        ];
+
+        if (isOwner) {
+            items.push({ id: 'paket', label: 'Paket' });
+            items.push({ id: 'data', label: 'Data' });
+        }
+
+        items.push({ id: 'template', label: 'Template checklist' });
+        return items;
+    }, [isOwner]);
+
     const formatTabs: TabItem<ContentFormatValue>[] = formats.map((f) => ({
         id: f.id,
         label: f.label,
@@ -191,7 +246,7 @@ export default function Index({ templates, formats }: SettingsIndexProps) {
         [localTemplates, activeFormat],
     );
 
-    const handleAdd = (event: FormEvent<HTMLFormElement>) => {
+    const handleAddTemplate = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const trimmed = newLabel.trim();
         if (trimmed === '') {
@@ -218,7 +273,7 @@ export default function Index({ templates, formats }: SettingsIndexProps) {
         );
     };
 
-    const handleDelete = (template: ChecklistTemplateItem) => {
+    const handleDeleteTemplate = (template: ChecklistTemplateItem) => {
         router.delete(`/checklist-templates/${template.id}`, {
             preserveScroll: true,
         });
@@ -283,8 +338,9 @@ export default function Index({ templates, formats }: SettingsIndexProps) {
                 const errors = error.response?.data?.errors as
                     | Record<string, string[]>
                     | undefined;
-                const firstMessage = errors?.file?.[0] ?? 'File tidak bisa diimpor. Data Anda tidak berubah.';
-                setImportError(firstMessage);
+                setImportError(
+                    errors?.file?.[0] ?? 'File tidak bisa diimpor. Data Anda tidak berubah.',
+                );
             } else {
                 setImportError('File tidak bisa diimpor. Data Anda tidak berubah.');
             }
@@ -308,7 +364,7 @@ export default function Index({ templates, formats }: SettingsIndexProps) {
             onFinish: () => setImporting(false),
             onError: (errors) => {
                 setImportError(
-                    errors.file ?? 'Impor gagal. Data Anda tidak berubah.',
+                    errors.file ?? 'Gagal mengimpor file. Data Anda tidak berubah.',
                 );
             },
             onSuccess: () => {
@@ -322,224 +378,250 @@ export default function Index({ templates, formats }: SettingsIndexProps) {
         });
     };
 
-    const handleImportSubmit = () => {
-        if (!selectedFile || !previewCounts) {
-            return;
-        }
-
-        if (importMode === 'replace') {
-            setConfirmReplaceOpen(true);
-            return;
-        }
-
-        executeImport();
-    };
-
     return (
         <>
             <Head title="Pengaturan" />
-            <main className="mx-auto max-w-[720px] px-4 py-8 text-[var(--text)] lg:px-8">
-                <Link
-                    href="/konten"
-                    className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-[var(--text-muted)] hover:text-[var(--text)]"
-                >
-                    <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
-                    <span>Kembali ke konten</span>
-                </Link>
-
-                <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.01em]">
-                    Pengaturan
-                </h1>
-
-                <section className="mt-8">
-                    <h2 className="text-[16px] leading-6 font-medium">
-                        Template checklist
-                    </h2>
-                    <p className="mt-1 text-[13px] text-[var(--text-muted)]">
-                        Template otomatis disalin ke konten baru sesuai formatnya.
-                    </p>
-
-                    <Tabs
-                        items={formatTabs}
-                        value={activeFormat}
-                        onChange={setActiveFormat}
-                        ariaLabel="Format konten"
-                        className="mt-4"
-                    />
-
-                    <div className="mt-4 space-y-2">
-                        <DndContext
-                            sensors={sensors}
-                            collisionDetection={closestCenter}
-                            onDragEnd={handleDragEnd}
-                        >
-                            <SortableContext
-                                items={activeTemplates.map((t) => t.id)}
-                                strategy={verticalListSortingStrategy}
-                            >
-                                {activeTemplates.map((template) => (
-                                    <SortableTemplateRow
-                                        key={template.id}
-                                        template={template}
-                                        onRename={handleRename}
-                                        onDelete={handleDelete}
-                                    />
-                                ))}
-                            </SortableContext>
-                        </DndContext>
-
-                        {activeTemplates.length === 0 && (
-                            <p className="py-4 text-[13px] text-[var(--text-muted)]">
-                                Belum ada template untuk format ini.
-                            </p>
-                        )}
+            <CustomerAppLayout title="Pengaturan" showAccountFilter={false}>
+                <div className="max-w-[720px] space-y-6">
+                    <div className="overflow-x-auto border-b border-[var(--border)]">
+                        <Tabs
+                            items={sectionTabs}
+                            value={activeSection}
+                            onChange={setActiveSection}
+                            ariaLabel="Bagian pengaturan"
+                        />
                     </div>
 
-                    <form onSubmit={handleAdd} className="mt-4 flex items-center gap-2">
-                        <div className="flex-1">
-                            <Input
-                                value={newLabel}
-                                onChange={(e) => setNewLabel(e.target.value)}
-                                placeholder="Tambah langkah template baru"
-                                maxLength={160}
-                                aria-label="Tambah langkah template baru"
-                            />
-                        </div>
-                        <Button type="submit" variant="secondary" loading={saving}>
-                            <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
-                            <span>Tambah</span>
-                        </Button>
-                    </form>
-                </section>
+                    {activeSection === 'profil' && <ProfileTab isReadOnly={isReadOnly} />}
 
-                <section className="mt-10 border-t border-[var(--border)] pt-8">
-                    <h2 className="text-[16px] leading-6 font-medium">Data</h2>
-                    <p className="mt-1 text-[13px] text-[var(--text-muted)]">
-                        {backupStatus?.lastBackupLabel
-                            ? `Cadangan atau ekspor terakhir: ${backupStatus.lastBackupLabel}.`
-                            : 'Belum ada cadangan data.'}
-                    </p>
+                    {activeSection === 'tampilan' && <AppearanceTab />}
 
-                    <div className="mt-4 flex flex-wrap gap-3">
-                        <a
-                            href="/data/export/json"
-                            className="inline-flex h-8 items-center gap-1.5 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--text)] transition-colors duration-[var(--dur-fast)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]"
-                        >
-                            <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                            <span>Unduh JSON</span>
-                        </a>
-                        <a
-                            href="/data/export/csv"
-                            className="inline-flex h-8 items-center gap-1.5 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--text)] transition-colors duration-[var(--dur-fast)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]"
-                        >
-                            <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                            <span>Unduh CSV</span>
-                        </a>
-                    </div>
+                    {activeSection === 'akun' && (
+                        <AccountsTab
+                            accounts={accountsList}
+                            platforms={platforms}
+                            palette={palette}
+                            planInfo={planInfo}
+                            adminContact={adminContact}
+                            isReadOnly={isReadOnly}
+                        />
+                    )}
 
-                    <div className="mt-6 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
-                        <h3 className="text-[14px] font-medium text-[var(--text)]">
-                            Impor dari JSON
-                        </h3>
-                        <p className="mt-1 text-[12px] text-[var(--text-muted)]">
-                            Pilih file ekspor JSON untuk melihat pratinjau jumlah data sebelum diimpor.
-                        </p>
+                    {activeSection === 'pilar' && (
+                        <PillarsTab
+                            pillars={pillarsList}
+                            palette={palette}
+                            isReadOnly={isReadOnly}
+                        />
+                    )}
 
-                        <div className="mt-3">
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                accept=".json,application/json"
-                                onChange={handleFileSelect}
-                                aria-label="Pilih file JSON"
-                                className="block w-full text-[13px] text-[var(--text-muted)] file:mr-3 file:h-8 file:rounded-[var(--r-sm)] file:border file:border-[var(--border)] file:bg-[var(--bg)] file:px-3 file:text-[13px] file:font-medium file:text-[var(--text)] hover:file:border-[var(--border-strong)]"
-                            />
-                        </div>
+                    {activeSection === 'paket' && isOwner && (
+                        <PlanTab planInfo={planInfo} adminContact={adminContact} />
+                    )}
 
-                        {importError && (
-                            <p className="mt-2 text-[12px] text-[var(--danger)]" role="alert">
-                                {importError}
+                    {activeSection === 'data' && isOwner && (
+                        <section className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-5">
+                            <h2 className="text-[16px] leading-6 font-medium text-[var(--text)]">
+                                Data & cadangan
+                            </h2>
+                            <p className="mt-1 text-[13px] text-[var(--text-muted)]">
+                                {backupStatus?.lastBackupLabel
+                                    ? `Cadangan terakhir: ${backupStatus.lastBackupLabel}`
+                                    : 'Belum ada cadangan. Unduh file JSON secara berkala untuk mengamankan data Anda.'}
                             </p>
-                        )}
 
-                        {previewCounts && (
-                            <div className="mt-4 space-y-4 border-t border-[var(--border)] pt-4">
-                                <div className="grid grid-cols-2 gap-2 text-[13px] sm:grid-cols-5">
-                                    <div>
-                                        <span className="block text-[12px] text-[var(--text-muted)]">Akun</span>
-                                        <span className="tabular-nums font-medium">{previewCounts.accounts}</span>
-                                    </div>
-                                    <div>
-                                        <span className="block text-[12px] text-[var(--text-muted)]">Pilar</span>
-                                        <span className="tabular-nums font-medium">{previewCounts.pillars}</span>
-                                    </div>
-                                    <div>
-                                        <span className="block text-[12px] text-[var(--text-muted)]">Konten</span>
-                                        <span className="tabular-nums font-medium">{previewCounts.contents}</span>
-                                    </div>
-                                    <div>
-                                        <span className="block text-[12px] text-[var(--text-muted)]">Checklist</span>
-                                        <span className="tabular-nums font-medium">{previewCounts.checklist_items}</span>
-                                    </div>
-                                    <div>
-                                        <span className="block text-[12px] text-[var(--text-muted)]">Template</span>
-                                        <span className="tabular-nums font-medium">{previewCounts.checklist_templates}</span>
-                                    </div>
-                                </div>
-
-                                <div className="flex flex-wrap gap-4 text-[13px]">
-                                    <label className="flex cursor-pointer items-center gap-2">
-                                        <input
-                                            type="radio"
-                                            name="import-mode"
-                                            value="merge"
-                                            checked={importMode === 'merge'}
-                                            onChange={() => setImportMode('merge')}
-                                        />
-                                        <span>Gabung (tambah data baru)</span>
-                                    </label>
-                                    <label className="flex cursor-pointer items-center gap-2">
-                                        <input
-                                            type="radio"
-                                            name="import-mode"
-                                            value="replace"
-                                            checked={importMode === 'replace'}
-                                            onChange={() => setImportMode('replace')}
-                                        />
-                                        <span className="text-[var(--danger)]">Ganti semua</span>
-                                    </label>
-                                </div>
-
-                                <Button
-                                    variant="primary"
-                                    onClick={handleImportSubmit}
-                                    loading={importing}
+                            <div className="mt-4 flex flex-wrap gap-2">
+                                <a
+                                    href="/data/export/json"
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--surface-hover)] px-3 text-[13px] font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
                                 >
-                                    <Upload className="h-3.5 w-3.5" strokeWidth={1.5} />
-                                    <span>Impor data</span>
-                                </Button>
+                                    <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                                    <span>Ekspor JSON</span>
+                                </a>
+                                <a
+                                    href="/data/export/csv"
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--surface-hover)] px-3 text-[13px] font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
+                                >
+                                    <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                                    <span>Ekspor CSV</span>
+                                </a>
                             </div>
-                        )}
-                    </div>
-                </section>
+
+                            {!isReadOnly && (
+                                <div className="mt-5 border-t border-[var(--border)] pt-5">
+                                    <h3 className="text-[14px] font-medium text-[var(--text)]">
+                                        Impor dari file JSON
+                                    </h3>
+                                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                                        <input
+                                            ref={fileInputRef}
+                                            type="file"
+                                            accept=".json,application/json"
+                                            onChange={handleFileSelect}
+                                            className="sr-only"
+                                        />
+                                        <Button
+                                            variant="secondary"
+                                            onClick={() => fileInputRef.current?.click()}
+                                        >
+                                            <Upload className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                                            <span>
+                                                {selectedFile ? selectedFile.name : 'Pilih file JSON'}
+                                            </span>
+                                        </Button>
+                                    </div>
+
+                                    {importError && (
+                                        <p className="mt-2 text-[12px] text-[var(--danger)]" role="alert">
+                                            {importError}
+                                        </p>
+                                    )}
+
+                                    {previewCounts && (
+                                        <div className="mt-3 space-y-3 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg)] p-3">
+                                            <p className="text-[13px] font-medium text-[var(--text)]">
+                                                Pratinjau isi file:
+                                            </p>
+                                            <ul className="grid grid-cols-2 gap-1 text-[12px] text-[var(--text-muted)] tabular-nums sm:grid-cols-3">
+                                                <li>{previewCounts.accounts} akun</li>
+                                                <li>{previewCounts.pillars} pilar</li>
+                                                <li>{previewCounts.contents} konten</li>
+                                                <li>{previewCounts.checklist_items} item checklist</li>
+                                                <li>{previewCounts.checklist_templates} template</li>
+                                            </ul>
+
+                                            <div className="flex flex-wrap gap-4 pt-1 text-[13px]">
+                                                <label className="flex items-center gap-1.5">
+                                                    <input
+                                                        type="radio"
+                                                        name="import_mode"
+                                                        checked={importMode === 'merge'}
+                                                        onChange={() => setImportMode('merge')}
+                                                    />
+                                                    <span>Gabung</span>
+                                                </label>
+                                                <label className="flex items-center gap-1.5 text-[var(--danger)]">
+                                                    <input
+                                                        type="radio"
+                                                        name="import_mode"
+                                                        checked={importMode === 'replace'}
+                                                        onChange={() => setImportMode('replace')}
+                                                    />
+                                                    <span>Ganti semua</span>
+                                                </label>
+                                            </div>
+
+                                            <Button
+                                                variant={importMode === 'replace' ? 'danger' : 'primary'}
+                                                loading={importing}
+                                                onClick={() => {
+                                                    if (importMode === 'replace') {
+                                                        setConfirmReplaceOpen(true);
+                                                    } else {
+                                                        executeImport();
+                                                    }
+                                                }}
+                                            >
+                                                Jalankan impor
+                                            </Button>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </section>
+                    )}
+
+                    {activeSection === 'template' && (
+                        <section className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-5">
+                            <h2 className="text-[16px] leading-6 font-medium text-[var(--text)]">
+                                Template checklist per format
+                            </h2>
+                            <p className="mt-1 text-[13px] text-[var(--text-muted)]">
+                                Langkah di bawah disalin otomatis saat konten baru dibuat.
+                            </p>
+
+                            <div className="mt-4 border-b border-[var(--border)]">
+                                <Tabs
+                                    items={formatTabs}
+                                    value={activeFormat}
+                                    onChange={setActiveFormat}
+                                    ariaLabel="Pilih format konten"
+                                />
+                            </div>
+
+                            <div className="mt-4 space-y-1.5">
+                                <DndContext
+                                    sensors={sensors}
+                                    collisionDetection={closestCenter}
+                                    onDragEnd={handleDragEnd}
+                                >
+                                    <SortableContext
+                                        items={activeTemplates.map((t) => t.id)}
+                                        strategy={verticalListSortingStrategy}
+                                    >
+                                        {activeTemplates.map((template) => (
+                                            <SortableTemplateRow
+                                                key={template.id}
+                                                template={template}
+                                                onRename={handleRename}
+                                                onDelete={handleDeleteTemplate}
+                                            />
+                                        ))}
+                                    </SortableContext>
+                                </DndContext>
+
+                                {activeTemplates.length === 0 && (
+                                    <p className="py-3 text-[13px] text-[var(--text-muted)]">
+                                        Belum ada template untuk format ini.
+                                    </p>
+                                )}
+                            </div>
+
+                            <form onSubmit={handleAddTemplate} className="mt-4 flex gap-2">
+                                <Input
+                                    value={newLabel}
+                                    onChange={(e) => setNewLabel(e.target.value)}
+                                    placeholder="Tambah langkah template baru"
+                                    aria-label="Langkah template baru"
+                                />
+                                <Button
+                                    type="submit"
+                                    variant="primary"
+                                    loading={saving}
+                                    disabled={newLabel.trim() === ''}
+                                >
+                                    <Plus className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                                    <span>Tambah</span>
+                                </Button>
+                            </form>
+                        </section>
+                    )}
+                </div>
 
                 <Modal
                     isOpen={confirmReplaceOpen}
                     onClose={() => setConfirmReplaceOpen(false)}
-                    title="Ganti seluruh data"
+                    title="Ganti seluruh data?"
                     footer={
                         <>
-                            <Button variant="ghost" onClick={() => setConfirmReplaceOpen(false)}>
+                            <Button
+                                variant="ghost"
+                                onClick={() => setConfirmReplaceOpen(false)}
+                            >
                                 Batal
                             </Button>
-                            <Button variant="danger" onClick={executeImport} loading={importing}>
-                                Ganti semua data
+                            <Button
+                                variant="danger"
+                                loading={importing}
+                                onClick={executeImport}
+                            >
+                                Ya, ganti semua data
                             </Button>
                         </>
                     }
                 >
-                    <p className="text-[13px] leading-5 text-[var(--text-muted)]">
-                        Seluruh akun, pilar, konten, checklist, dan template saat ini akan dihapus lalu diganti dengan isi file impor. Lanjutkan?
+                    <p className="text-[13px] text-[var(--text-muted)]">
+                        Seluruh akun, pilar, konten, dan checklist yang ada saat ini akan dihapus dan diganti dengan isi file JSON. Tindakan ini tidak bisa dibatalkan.
                     </p>
                 </Modal>
 
@@ -550,7 +632,7 @@ export default function Index({ templates, formats }: SettingsIndexProps) {
                         onDismiss={() => setToast(null)}
                     />
                 )}
-            </main>
+            </CustomerAppLayout>
         </>
     );
 }

@@ -1,0 +1,12 @@
+# Peta Proyek — Content Planner
+
+Panduan singkat lokasi file berdasarkan fitur (dalam bahasa sehari-hari):
+
+- Kalau mau ubah aturan isolasi data per workspace, buka `app/Models/Concerns/BelongsToWorkspace.php` dan `app/Http/Middleware/SetActiveWorkspace.php`.
+- Kalau mau ubah batas paket (jumlah akun, dll.) atau pesan batas paket, buka `app/Support/PlanLimits.php`.
+- Kalau mau ubah tampilan tema (warna gelap/terang, font, radius), buka `resources/js/styles/tokens.css` dan `resources/js/hooks/useTheme.ts`.
+- Kalau mau ubah kerangka menu samping dan header pelanggan, buka `resources/js/Layouts/CustomerAppLayout.tsx`.
+- Kalau mau ubah filter akun di header, buka `resources/js/Components/domain/AccountFilter.tsx` dan `app/Http/Middleware/HandleInertiaRequests.php`.
+- Kalau mau ubah pengelolaan akun media sosial (tambah, ubah, arsipkan), buka `app/Features/Accounts/` dan `resources/js/features/accounts/components/AccountsTab.tsx`.
+- Kalau mau ubah pengelolaan pilar konten (tambah, ubah, arsipkan), buka `app/Features/Pillars/` dan `resources/js/features/pillars/components/PillarsTab.tsx`.
+- Kalau mau ubah halaman Pengaturan, profil, ganti sandi, dan halaman wajib ganti sandi, buka `app/Features/Settings/`, `resources/js/Pages/Settings/Index.tsx`, dan `resources/js/Pages/Auth/ForcePasswordChange.tsx`.

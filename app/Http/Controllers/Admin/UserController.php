@@ -91,6 +91,7 @@ class UserController extends Controller
                 'password' => $validated['password'],
                 'role' => Role::Owner,
                 'is_active' => $isActive,
+                'must_change_password' => false,
                 'email_verified_at' => now(),
             ]);
 

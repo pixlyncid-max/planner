@@ -20,15 +20,15 @@ trait BelongsToWorkspace
                 return;
             }
 
-            $workspaceId = $context->id();
-
-            if ($workspaceId === null && Auth::check()) {
+            if (Auth::check()) {
                 $user = Auth::user();
                 if ($user->isAdmin() && $user->workspace_id === null) {
                     return;
                 }
 
                 $workspaceId = $user->workspace_id ?? 0;
+            } else {
+                $workspaceId = $context->id();
             }
 
             if ($workspaceId !== null) {

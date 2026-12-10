@@ -1,6 +1,9 @@
 <?php
 
-use App\Http\Controllers\AccountController;
+use App\Features\Accounts\Controllers\AccountController as FeatureAccountController;
+use App\Features\Pillars\Controllers\PillarController as FeaturePillarController;
+use App\Features\Settings\Controllers\ProfileController;
+use App\Features\Settings\Controllers\SettingsController as FeatureSettingsController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\ChecklistItemController;
@@ -8,10 +11,10 @@ use App\Http\Controllers\ChecklistTemplateController;
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\DataController;
 use App\Http\Controllers\PillarController;
-use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\ThemePreferenceController;
 use App\Http\Middleware\EnsureActiveSubscription;
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsurePlannerUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -27,6 +30,8 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
     Route::patch('/tema', [ThemePreferenceController::class, 'update'])->name('theme.update');
+    Route::get('/ganti-sandi', [ProfileController::class, 'editForcedPassword'])->name('password.force.edit');
+    Route::post('/ganti-sandi', [ProfileController::class, 'updateForcedPassword'])->name('password.force.update');
 
     Route::middleware(EnsureAdmin::class)->prefix('admin')->name('admin.')->group(function () {
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
@@ -37,7 +42,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
     });
 
-    Route::middleware(EnsurePlannerUser::class)->group(function () {
+    Route::middleware([EnsurePlannerUser::class, EnsurePasswordChanged::class])->group(function () {
         // Read & export routes remain accessible even in read-only (expired subscription) mode.
         Route::get('/dashboard', function (Request $request) {
             $rawAccountId = $request->query('akun');
@@ -70,7 +75,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/pemberitahuan', fn () => Inertia::render('Notifications/Index'))->name('notifications.index');
         Route::get('/konten', [ContentController::class, 'index'])->name('content.index');
         Route::get('/pilar', [PillarController::class, 'index'])->name('pillars.index');
-        Route::get('/pengaturan', [SettingsController::class, 'index'])->name('settings.index');
+        Route::get('/pengaturan', [FeatureSettingsController::class, 'index'])->name('settings.index');
         Route::get('/data/export/json', [DataController::class, 'exportJson'])->name('data.export.json');
         Route::get('/data/export/csv', [DataController::class, 'exportCsv'])->name('data.export.csv');
 
@@ -95,11 +100,16 @@ Route::middleware('auth')->group(function () {
             Route::patch('/checklist-templates/{checklistTemplate}', [ChecklistTemplateController::class, 'update'])->name('checklist-templates.update');
             Route::delete('/checklist-templates/{checklistTemplate}', [ChecklistTemplateController::class, 'destroy'])->name('checklist-templates.destroy');
 
-            Route::post('/pillars', [PillarController::class, 'store'])->name('pillars.store');
+            Route::put('/pengaturan/profil', [ProfileController::class, 'update'])->name('profile.update');
+            Route::put('/pengaturan/sandi', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
 
-            Route::post('/accounts', [AccountController::class, 'store'])->name('accounts.store');
-            Route::put('/accounts/{account}', [AccountController::class, 'update'])->name('accounts.update');
-            Route::post('/accounts/{account}/archive', [AccountController::class, 'archive'])->name('accounts.archive');
+            Route::post('/pillars', [FeaturePillarController::class, 'store'])->name('pillars.store');
+            Route::put('/pillars/{pillar}', [FeaturePillarController::class, 'update'])->name('pillars.update');
+            Route::post('/pillars/{pillar}/archive', [FeaturePillarController::class, 'archive'])->name('pillars.archive');
+
+            Route::post('/accounts', [FeatureAccountController::class, 'store'])->name('accounts.store');
+            Route::put('/accounts/{account}', [FeatureAccountController::class, 'update'])->name('accounts.update');
+            Route::post('/accounts/{account}/archive', [FeatureAccountController::class, 'archive'])->name('accounts.archive');
         });
     });
 });
