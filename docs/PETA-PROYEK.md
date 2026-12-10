@@ -26,3 +26,5 @@ Panduan singkat lokasi file berdasarkan fitur (dalam bahasa sehari-hari):
 - Kalau mau ubah pengaturan sistem terpusat dan cache-nya, buka `app/Features/Admin/SystemSettings/`, `app/Models/AppSetting.php`, dan `resources/js/Pages/Admin/Settings/Index.tsx`.
 - Kalau mau ubah fitur masuk sebagai pengguna (impersonate) dan pembatasan aksinya, buka `app/Features/Admin/Impersonation/`, `app/Http/Middleware/HandleImpersonation.php`, dan `resources/js/features/admin/components/ImpersonateModal.tsx`.
 - Kalau mau ubah pencatatan log aktivitas dan halaman daftar/detail log admin, buka `app/Support/ActivityLogger.php`, `app/Features/Admin/ActivityLog/`, dan `resources/js/Pages/Admin/ActivityLogs/`.
+- Kalau mau ubah ekspor data pelanggan (JSON dan CSV) atau tab Data di Pengaturan, buka `app/Services/WorkspaceExporter.php`, `app/Http/Controllers/DataController.php`, dan `resources/js/Pages/Settings/Index.tsx`.
+- Kalau mau ubah cadangan database server dan pembersihan data terjadwal, buka `app/Console/Commands/BackupDatabase.php`, `app/Console/Commands/PurgeTrashedContents.php`, `config/backup.php`, dan `docs/PANDUAN-ADMIN.md`.

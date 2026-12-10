@@ -10,6 +10,7 @@ use App\Models\Pillar;
 use App\Models\Report;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\DataExporter;
 use Database\Seeders\DemoDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -38,12 +39,14 @@ class DataFeatureTest extends TestCase
         $exportResponse->assertOk();
         $exportResponse->assertHeader('Content-Disposition', 'attachment; filename="content-planner-'.now()->format('Y-m-d').'.json"');
 
-        $jsonContent = $exportResponse->getContent();
-        $decoded = json_decode((string) $jsonContent, true);
-        $this->assertSame(1, $decoded['schema_version']);
+        $decoded = json_decode((string) $exportResponse->getContent(), true);
+        $this->assertSame(2, $decoded['schema_version']);
         $this->assertCount(3, $decoded['accounts']);
         $this->assertCount(5, $decoded['pillars']);
         $this->assertCount(7, $decoded['contents']);
+
+        // Legacy DataExporter/DataImporter round trip
+        $legacyJson = json_encode(app(DataExporter::class)->exportJsonArray($demoUser->workspace_id));
 
         // Mutate database before replace import
         Report::query()->delete();
@@ -54,7 +57,7 @@ class DataFeatureTest extends TestCase
         Pillar::query()->delete();
         ChecklistTemplate::query()->delete();
 
-        $file = UploadedFile::fake()->createWithContent('backup.json', (string) $jsonContent);
+        $file = UploadedFile::fake()->createWithContent('backup.json', (string) $legacyJson);
 
         $this->actingAs($demoUser)
             ->post('/data/import', [
@@ -62,13 +65,14 @@ class DataFeatureTest extends TestCase
                 'mode' => 'replace',
             ])
             ->assertRedirect()
-            ->assertSessionHas('success', 'Data diimpor');
+            ->assertSessionHas('success', 'Data berhasil diimpor.');
 
         $this->assertSame(3, Account::query()->forUser($demoUser->id)->count());
         $this->assertSame(5, Pillar::query()->forUser($demoUser->id)->count());
         $this->assertSame(7, Content::query()->forUser($demoUser->id)->count());
-        $this->assertSame(count($decoded['checklist_items']), ChecklistItem::query()->count());
-        $this->assertSame(count($decoded['checklist_templates']), ChecklistTemplate::query()->count());
+        $legacyDecoded = json_decode((string) $legacyJson, true);
+        $this->assertSame(count($legacyDecoded['checklist_items']), ChecklistItem::query()->count());
+        $this->assertSame(count($legacyDecoded['checklist_templates']), ChecklistTemplate::query()->count());
     }
 
     public function test_corrupt_or_unknown_schema_import_is_rejected_without_changing_data(): void
@@ -104,7 +108,7 @@ class DataFeatureTest extends TestCase
 
         $csv = (string) $response->getContent();
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
-        $this->assertStringContainsString('Judul,Akun,Platform,Format,Status,"Tanggal Tayang"', $csv);
+        $this->assertStringContainsString('Judul,Akun,Platform,"Tipe Konten",Status,"Tanggal Tayang"', $csv);
         $this->assertStringContainsString('Konten A', $csv);
         $this->assertStringNotContainsString('Konten B', $csv);
     }

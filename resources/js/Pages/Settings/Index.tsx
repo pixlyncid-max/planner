@@ -430,21 +430,31 @@ export default function Index({
                                     : 'Belum ada cadangan. Unduh file JSON secara berkala untuk mengamankan data Anda.'}
                             </p>
 
-                            <div className="mt-4 flex flex-wrap gap-2">
-                                <a
-                                    href="/data/export/json"
-                                    className="inline-flex h-8 items-center gap-1.5 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--surface-hover)] px-3 text-[13px] font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
-                                >
-                                    <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                                    <span>Ekspor JSON</span>
-                                </a>
-                                <a
-                                    href="/data/export/csv"
-                                    className="inline-flex h-8 items-center gap-1.5 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--surface-hover)] px-3 text-[13px] font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
-                                >
-                                    <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                                    <span>Ekspor CSV</span>
-                                </a>
+                            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div className="rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg)] p-3.5">
+                                    <a
+                                        href="/data/export/json"
+                                        className="inline-flex h-8 items-center gap-1.5 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--surface-hover)] px-3 text-[13px] font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
+                                    >
+                                        <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                                        <span>Unduh JSON</span>
+                                    </a>
+                                    <p className="mt-2 text-[12px] text-[var(--text-muted)]">
+                                        Salinan lengkap seluruh akun, pilar, konten, tugas, dan report dalam satu file arsip.
+                                    </p>
+                                </div>
+                                <div className="rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg)] p-3.5">
+                                    <a
+                                        href="/data/export/csv"
+                                        className="inline-flex h-8 items-center gap-1.5 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--surface-hover)] px-3 text-[13px] font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
+                                    >
+                                        <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                                        <span>Unduh CSV</span>
+                                    </a>
+                                    <p className="mt-2 text-[12px] text-[var(--text-muted)]">
+                                        Daftar konten dalam format spreadsheet yang langsung terbuka rapi di Excel.
+                                    </p>
+                                </div>
                             </div>
 
                             {!isReadOnly && (
