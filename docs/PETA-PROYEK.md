@@ -18,3 +18,5 @@ Panduan singkat lokasi file berdasarkan fitur (dalam bahasa sehari-hari):
 - Kalau mau ubah status masa aktif langganan (aktif, akan habis, masa tenggang, habis, nonaktif) dan pembatasan akses, buka `app/Support/SubscriptionState.php` dan `app/Http/Middleware/EnsureActiveSubscription.php`.
 - Kalau mau ubah pemberitahuan masa aktif dan daftar pemberitahuan, buka `app/Console/Commands/SendSubscriptionNotifications.php`, `app/Features/Notifications/`, dan `resources/js/Pages/Notifications/Index.tsx`.
 - Kalau mau ubah manajemen tim anggota (kuota, tambah anggota, reset sandi, log aktivitas), buka `app/Features/Team/`, `resources/js/features/team/`, dan `resources/js/Pages/Team/Index.tsx`.
+- Kalau mau ubah navigasi tab admin, kelola pelanggan, catat/batalkan pembayaran, bukti bayar privat, dan atur paket/harga, buka `resources/js/Layouts/AdminLayout.tsx`, `app/Features/Admin/`, `app/Http/Controllers/Admin/UserController.php`, dan `resources/js/Pages/Admin/`.
+- Kalau mau ubah jadwal pembersihan permanen pelanggan terhapus lunak, buka `app/Console/Commands/PurgeDeletedWorkspaces.php`.

@@ -1,6 +1,9 @@
 <?php
 
 use App\Features\Accounts\Controllers\AccountController as FeatureAccountController;
+use App\Features\Admin\Controllers\PlaceholderController as AdminPlaceholderController;
+use App\Features\Admin\Payments\Controllers\PaymentController as AdminPaymentController;
+use App\Features\Admin\Plans\Controllers\PlanController as AdminPlanController;
 use App\Features\Calendar\Controllers\CalendarController;
 use App\Features\Contents\Controllers\ContentController as FeatureContentController;
 use App\Features\Dashboard\Controllers\DashboardController;
@@ -42,9 +45,24 @@ Route::middleware('auth')->group(function () {
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
         Route::put('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
+        Route::post('/users/{user}/reset-password', [AdminUserController::class, 'resetPassword'])->name('users.reset-password');
         Route::post('/users/{user}/renew', [AdminUserController::class, 'renew'])->name('users.renew');
         Route::post('/users/{user}/toggle-active', [AdminUserController::class, 'toggleActive'])->name('users.toggle-active');
         Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
+
+        Route::get('/payments', [AdminPaymentController::class, 'index'])->name('payments.index');
+        Route::post('/workspaces/{workspace}/payments', [AdminPaymentController::class, 'store'])->name('payments.store');
+        Route::post('/payments/{payment}/void', [AdminPaymentController::class, 'void'])->name('payments.void');
+        Route::get('/payments/{payment}/proof', [AdminPaymentController::class, 'proof'])->name('payments.proof');
+
+        Route::get('/plans', [AdminPlanController::class, 'index'])->name('plans.index');
+        Route::put('/plans/{plan}', [AdminPlanController::class, 'update'])->name('plans.update');
+
+        Route::get('/coupons', fn (AdminPlaceholderController $c) => $c->show('coupons', 'Kupon & Voucher', 'Kelola kupon diskon dan voucher perpanjangan pelanggan.'))->name('coupons.index');
+        Route::get('/summary', fn (AdminPlaceholderController $c) => $c->show('summary', 'Ringkasan Bisnis', 'Pantau pelanggan aktif, MRR, churn, dan pendapatan bulanan.'))->name('summary.index');
+        Route::get('/announcements', fn (AdminPlaceholderController $c) => $c->show('announcements', 'Pengumuman', 'Kirim pengumuman penting atau informasi pembaruan ke pelanggan.'))->name('announcements.index');
+        Route::get('/activity-logs', fn (AdminPlaceholderController $c) => $c->show('activity-logs', 'Log Aktivitas', 'Jejak audit aktivitas pelanggan, pembayaran, dan admin.'))->name('activity-logs.index');
+        Route::get('/settings', fn (AdminPlaceholderController $c) => $c->show('settings', 'Pengaturan Sistem', 'Atur hari pemberitahuan, masa tenggang, dan kontak admin.'))->name('settings.index');
     });
 
     Route::middleware([EnsurePlannerUser::class, EnsurePasswordChanged::class])->group(function () {

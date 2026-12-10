@@ -11,7 +11,7 @@ class UpdateUserRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->isAdmin() ?? false;
     }
 
     /**
@@ -32,8 +32,13 @@ class UpdateUserRequest extends FormRequest
                 Rule::unique('users', 'email')->ignore($targetUser->id),
             ],
             'password' => ['nullable', 'string', 'min:8'],
-            'subscription_plan' => ['required', Rule::enum(BillingCycle::class)],
-            'subscription_ends_at' => ['required', 'date'],
+            'plan_id' => ['nullable', 'integer', 'exists:plans,id'],
+            'billing_cycle' => ['nullable', Rule::enum(BillingCycle::class)],
+            'subscription_plan' => ['nullable', Rule::enum(BillingCycle::class)],
+            'expires_on' => ['nullable', 'date'],
+            'subscription_ends_at' => ['nullable', 'date'],
+            'extra_member_packs' => ['nullable', 'integer', 'min:0', 'max:50'],
+            'notes' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['required', 'boolean'],
         ];
     }
@@ -44,14 +49,11 @@ class UpdateUserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Masukkan nama pengguna.',
+            'name.required' => 'Masukkan nama pelanggan.',
             'email.required' => 'Masukkan alamat email.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah terdaftar.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
-            'subscription_plan.required' => 'Pilih paket langganan.',
-            'subscription_ends_at.required' => 'Pilih tanggal berakhir langganan.',
-            'subscription_ends_at.date' => 'Format tanggal berakhir tidak valid.',
         ];
     }
 }
