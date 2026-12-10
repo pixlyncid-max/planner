@@ -4,6 +4,7 @@ use App\Features\Accounts\Controllers\AccountController as FeatureAccountControl
 use App\Features\Calendar\Controllers\CalendarController;
 use App\Features\Contents\Controllers\ContentController as FeatureContentController;
 use App\Features\Pillars\Controllers\PillarController as FeaturePillarController;
+use App\Features\Reports\Controllers\ReportController;
 use App\Features\Settings\Controllers\ProfileController;
 use App\Features\Settings\Controllers\SettingsController as FeatureSettingsController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
@@ -60,13 +61,7 @@ Route::middleware('auth')->group(function () {
                 'activeAccountId' => is_numeric($rawAccountId) ? (int) $rawAccountId : null,
             ]);
         })->name('tasks.index');
-        Route::get('/report', function (Request $request) {
-            $rawAccountId = $request->query('akun');
-
-            return Inertia::render('Reports/Index', [
-                'activeAccountId' => is_numeric($rawAccountId) ? (int) $rawAccountId : null,
-            ]);
-        })->name('reports.index');
+        Route::get('/report', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/pemberitahuan', fn () => Inertia::render('Notifications/Index'))->name('notifications.index');
         Route::get('/konten', [FeatureContentController::class, 'index'])->name('content.index');
         Route::get('/pilar', [PillarController::class, 'index'])->name('pillars.index');
@@ -106,6 +101,10 @@ Route::middleware('auth')->group(function () {
             Route::post('/accounts', [FeatureAccountController::class, 'store'])->name('accounts.store');
             Route::put('/accounts/{account}', [FeatureAccountController::class, 'update'])->name('accounts.update');
             Route::post('/accounts/{account}/archive', [FeatureAccountController::class, 'archive'])->name('accounts.archive');
+
+            Route::post('/reports', [ReportController::class, 'store'])->name('reports.store');
+            Route::put('/reports/{report}', [ReportController::class, 'update'])->name('reports.update');
+            Route::delete('/reports/{report}', [ReportController::class, 'destroy'])->name('reports.destroy');
         });
     });
 });
