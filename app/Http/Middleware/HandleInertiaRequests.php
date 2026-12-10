@@ -43,6 +43,7 @@ class HandleInertiaRequests extends Middleware
                     'name' => $user->name,
                     'email' => $user->email,
                     'role' => $user->role->value,
+                    'themePreference' => $user->theme_preference?->value ?? 'system',
                 ] : null,
             ],
             'subscription' => fn () => $user && ! $user->isAdmin() ? [

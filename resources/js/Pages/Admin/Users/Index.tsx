@@ -3,6 +3,7 @@ import { LogOut, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AdminUserModal } from '@/Components/domain/AdminUserModal';
 import type { AdminUserItem } from '@/Components/domain/AdminUserModal';
+import { ThemeSwitch } from '@/Components/domain/ThemeSwitch';
 import { Button } from '@/Components/ui/Button';
 import { Chip } from '@/Components/ui/Chip';
 import { EmptyState } from '@/Components/ui/EmptyState';
@@ -97,13 +98,16 @@ export default function Index({ users, filters, stats }: AdminUsersIndexProps) {
                                 Masuk sebagai {auth.user?.email}
                             </p>
                         </div>
-                        <Button
-                            variant="ghost"
-                            onClick={() => router.post('/logout')}
-                        >
-                            <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                            <span>Keluar</span>
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <ThemeSwitch />
+                            <Button
+                                variant="ghost"
+                                onClick={() => router.post('/logout')}
+                            >
+                                <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                                <span>Keluar</span>
+                            </Button>
+                        </div>
                     </div>
                 </header>
 

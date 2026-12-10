@@ -1,4 +1,38 @@
 :root {
+    /* Spacing scale (multiples of 4px) */
+    --sp-1: 4px;
+    --sp-2: 8px;
+    --sp-3: 12px;
+    --sp-4: 16px;
+    --sp-5: 20px;
+    --sp-6: 24px;
+    --sp-8: 32px;
+    --sp-10: 40px;
+
+    /* Radii */
+    --r-xs: 4px;
+    --r-sm: 6px;
+    --r-md: 8px;
+    --r-lg: 12px;
+
+    /* Motion */
+    --dur-fast: 120ms;
+    --dur: 180ms;
+    --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+    /* Account & pillar preset palette */
+    --palette-orange: #e8883a;
+    --palette-purple: #9b6ee8;
+    --palette-blue: #4a86f0;
+    --palette-green: #3fa56a;
+    --palette-pink: #e56ba0;
+    --palette-teal: #2fb5a8;
+    --palette-yellow: #d9b13b;
+    --palette-red: #e5605a;
+}
+
+:root,
+:root[data-theme='dark'] {
     color-scheme: dark;
 
     /* Base surfaces & borders */
@@ -20,7 +54,16 @@
     --accent-text: #0f1a33;
     --danger: #e5605a;
     --success: #3fa56a;
+    --warning: #d9b13b;
     --scrim: rgba(0, 0, 0, 0.55);
+
+    /* Elevation */
+    --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.45);
+    --shadow-floating: var(--shadow-float);
+
+    /* Chip mixing */
+    --chip-mix: white;
+    --chip-mix-pct: 28%;
 
     /* Status colors */
     --status-idea: #8c8c88;
@@ -34,39 +77,80 @@
     --status-published: #3fa56a;
     --status-published-fg: #5fc088;
 
-    /* Account & pillar preset palette */
-    --palette-orange: #e8883a;
-    --palette-purple: #9b6ee8;
-    --palette-blue: #4a86f0;
-    --palette-green: #3fa56a;
-    --palette-pink: #e56ba0;
-    --palette-teal: #2fb5a8;
-    --palette-yellow: #d9b13b;
-    --palette-red: #e5605a;
+    /* Chart colors */
+    --chart-1: #6f9bff;
+    --chart-2: #e8883a;
+    --chart-3: #3fa56a;
+    --chart-4: #9b6ee8;
+    --chart-5: #e56ba0;
+    --chart-6: #2fb5a8;
+    --chart-grid: var(--border);
+    --chart-axis: var(--text-muted);
+}
 
-    /* Spacing scale (multiples of 4px) */
-    --sp-1: 4px;
-    --sp-2: 8px;
-    --sp-3: 12px;
-    --sp-4: 16px;
-    --sp-5: 20px;
-    --sp-6: 24px;
-    --sp-8: 32px;
-    --sp-10: 40px;
+:root[data-theme='light'] {
+    color-scheme: light;
 
-    /* Radii */
-    --r-xs: 4px;
-    --r-sm: 6px;
-    --r-md: 8px;
-    --r-lg: 12px;
+    /* Base surfaces & borders */
+    --bg: #fbfaf8;
+    --sidebar: #f3f2ee;
+    --surface: #ffffff;
+    --surface-hover: #f1f0ec;
+    --surface-active: #e8e6e0;
+    --border: #e4e2dc;
+    --border-strong: #cfccc4;
+
+    /* Typography colors */
+    --text: #1c1c1b;
+    --text-muted: #6b6a66;
+    --text-faint: #9a9893;
+
+    /* Semantic accents */
+    --accent: #3b6fe0;
+    --accent-text: #ffffff;
+    --danger: #c9372f;
+    --success: #2c8a55;
+    --warning: #b37b12;
+    --scrim: rgba(0, 0, 0, 0.35);
 
     /* Elevation */
-    --shadow-floating: 0 8px 24px rgba(0, 0, 0, 0.45);
+    --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.14);
+    --shadow-floating: var(--shadow-float);
 
-    /* Motion */
-    --dur-fast: 120ms;
-    --dur: 180ms;
-    --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    /* Chip mixing */
+    --chip-mix: black;
+    --chip-mix-pct: 34%;
+
+    /* Status colors */
+    --status-idea: #8c8c88;
+    --status-idea-fg: #6b6b67;
+    --status-production: #e8883a;
+    --status-production-fg: #b4580f;
+    --status-review: #9b6ee8;
+    --status-review-fg: #7342c9;
+    --status-scheduled: #4a86f0;
+    --status-scheduled-fg: #2a62c9;
+    --status-published: #3fa56a;
+    --status-published-fg: #22794a;
+
+    /* Chart colors */
+    --chart-1: #3b6fe0;
+    --chart-2: #c76a1c;
+    --chart-3: #2c8a55;
+    --chart-4: #7a4bd1;
+    --chart-5: #c24a82;
+    --chart-6: #1f8f85;
+    --chart-grid: var(--border);
+    --chart-axis: var(--text-muted);
+}
+
+.chip {
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    color: color-mix(in srgb, var(--c) calc(100% - var(--chip-mix-pct)), var(--chip-mix));
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -100,21 +184,4 @@ select:-webkit-autofill {
     -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
     -webkit-text-fill-color: var(--text);
     caret-color: var(--text);
-    transition: background-color 5000s ease-in-out 0s;
-}
-
-.tabular-nums {
-    font-variant-numeric: tabular-nums;
-}
-
-.chip {
-    --c: var(--chip-color, var(--text-muted));
-    background: color-mix(in srgb, var(--c) 14%, transparent);
-    color: color-mix(in srgb, var(--c) 72%, white);
-}
-
-.chip-status {
-    --c: var(--chip-color, var(--status-idea));
-    background: color-mix(in srgb, var(--c) 14%, transparent);
-    color: var(--chip-fg, var(--status-idea-fg));
 }

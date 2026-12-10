@@ -23,6 +23,7 @@
     --color-accent-text: var(--accent-text);
     --color-danger: var(--danger);
     --color-success: var(--success);
+    --color-warning: var(--warning);
 }
 
 html,

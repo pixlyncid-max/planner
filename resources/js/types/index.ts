@@ -1,10 +1,13 @@
 import type { SidebarAccount } from './domain';
 
+export type ThemePreference = 'system' | 'light' | 'dark';
+
 export interface AuthUser {
     id: number;
     name: string;
     email: string;
-    role: 'admin' | 'user';
+    role: 'admin' | 'owner' | 'member' | 'user';
+    themePreference?: ThemePreference;
 }
 
 export interface SubscriptionStatus {

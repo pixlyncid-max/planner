@@ -9,9 +9,11 @@ use App\Http\Controllers\ContentController;
 use App\Http\Controllers\DataController;
 use App\Http\Controllers\PillarController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\ThemePreferenceController;
 use App\Http\Middleware\EnsureActiveSubscription;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsurePlannerUser;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -24,6 +26,7 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+    Route::patch('/tema', [ThemePreferenceController::class, 'update'])->name('theme.update');
 
     Route::middleware(EnsureAdmin::class)->prefix('admin')->name('admin.')->group(function () {
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
@@ -36,6 +39,35 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware(EnsurePlannerUser::class)->group(function () {
         // Read & export routes remain accessible even in read-only (expired subscription) mode.
+        Route::get('/dashboard', function (Request $request) {
+            $rawAccountId = $request->query('akun');
+
+            return Inertia::render('Dashboard/Index', [
+                'activeAccountId' => is_numeric($rawAccountId) ? (int) $rawAccountId : null,
+            ]);
+        })->name('dashboard');
+        Route::get('/calendar', function (Request $request) {
+            $rawAccountId = $request->query('akun');
+
+            return Inertia::render('Calendar/Index', [
+                'activeAccountId' => is_numeric($rawAccountId) ? (int) $rawAccountId : null,
+            ]);
+        })->name('calendar.index');
+        Route::get('/tugas', function (Request $request) {
+            $rawAccountId = $request->query('akun');
+
+            return Inertia::render('Tasks/Index', [
+                'activeAccountId' => is_numeric($rawAccountId) ? (int) $rawAccountId : null,
+            ]);
+        })->name('tasks.index');
+        Route::get('/report', function (Request $request) {
+            $rawAccountId = $request->query('akun');
+
+            return Inertia::render('Reports/Index', [
+                'activeAccountId' => is_numeric($rawAccountId) ? (int) $rawAccountId : null,
+            ]);
+        })->name('reports.index');
+        Route::get('/pemberitahuan', fn () => Inertia::render('Notifications/Index'))->name('notifications.index');
         Route::get('/konten', [ContentController::class, 'index'])->name('content.index');
         Route::get('/pilar', [PillarController::class, 'index'])->name('pillars.index');
         Route::get('/pengaturan', [SettingsController::class, 'index'])->name('settings.index');

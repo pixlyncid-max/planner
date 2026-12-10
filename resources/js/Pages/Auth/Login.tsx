@@ -1,5 +1,7 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { ThemeSwitch } from '@/Components/domain/ThemeSwitch';
+import { useTheme } from '@/hooks/useTheme';
 
 interface LoginFormData {
     email: string;
@@ -8,6 +10,7 @@ interface LoginFormData {
 }
 
 export default function Login() {
+    useTheme();
     const { data, setData, post, processing, errors } = useForm<LoginFormData>({
         email: '',
         password: '',
@@ -89,6 +92,14 @@ export default function Login() {
                             {processing ? 'Memproses...' : 'Masuk'}
                         </button>
                     </form>
+
+                    <p className="mt-4 text-center text-[12px] leading-4 text-[var(--text-muted)]">
+                        Belum punya akun? Hubungi admin.
+                    </p>
+                </div>
+
+                <div className="fixed bottom-4 left-1/2 -translate-x-1/2">
+                    <ThemeSwitch />
                 </div>
             </main>
         </>
