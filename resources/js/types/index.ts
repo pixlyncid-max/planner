@@ -24,6 +24,7 @@ export interface SubscriptionStatus {
     isGrace: boolean;
     isActive: boolean;
     isReadOnly: boolean;
+    canManageTeam?: boolean;
     adminContact?: {
         whatsapp: string;
         email: string;

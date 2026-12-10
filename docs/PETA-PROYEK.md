@@ -17,3 +17,4 @@ Panduan singkat lokasi file berdasarkan fitur (dalam bahasa sehari-hari):
 - Kalau mau ubah Checklist To Do (daftar tugas, penanda terlambat, penugasan tim), buka `app/Features/Tasks/`, `resources/js/features/tasks/`, dan `resources/js/Pages/Tasks/Index.tsx`.
 - Kalau mau ubah status masa aktif langganan (aktif, akan habis, masa tenggang, habis, nonaktif) dan pembatasan akses, buka `app/Support/SubscriptionState.php` dan `app/Http/Middleware/EnsureActiveSubscription.php`.
 - Kalau mau ubah pemberitahuan masa aktif dan daftar pemberitahuan, buka `app/Console/Commands/SendSubscriptionNotifications.php`, `app/Features/Notifications/`, dan `resources/js/Pages/Notifications/Index.tsx`.
+- Kalau mau ubah manajemen tim anggota (kuota, tambah anggota, reset sandi, log aktivitas), buka `app/Features/Team/`, `resources/js/features/team/`, dan `resources/js/Pages/Team/Index.tsx`.

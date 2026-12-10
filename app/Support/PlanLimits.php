@@ -2,9 +2,11 @@
 
 namespace App\Support;
 
+use App\Enums\Role;
 use App\Models\Account;
 use App\Models\AppSetting;
 use App\Models\Content;
+use App\Models\User;
 use App\Models\Workspace;
 
 class PlanLimits
@@ -93,6 +95,26 @@ class PlanLimits
         }
 
         return $plan->included_members + ($workspace->extra_member_packs * $plan->member_pack_size);
+    }
+
+    public function usedMembersCount(Workspace $workspace): int
+    {
+        return User::query()
+            ->where('workspace_id', $workspace->id)
+            ->where('role', Role::Member->value)
+            ->count();
+    }
+
+    public function canAddMember(Workspace $workspace): bool
+    {
+        $quota = $this->memberQuota($workspace);
+
+        return $quota > 0 && $this->usedMembersCount($workspace) < $quota;
+    }
+
+    public function memberLimitMessage(): string
+    {
+        return 'Kuota penuh. Tambah paket anggota (kelipatan 5) lewat admin.';
     }
 
     /**

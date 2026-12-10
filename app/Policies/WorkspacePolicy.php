@@ -16,7 +16,8 @@ class WorkspacePolicy
     {
         return $user->isOwner()
             && $user->workspace_id !== null
-            && $user->workspace_id === $workspace->id;
+            && $user->workspace_id === $workspace->id
+            && (bool) ($workspace->plan?->can_add_members ?? false);
     }
 
     public function viewBilling(User $user, Workspace $workspace): bool

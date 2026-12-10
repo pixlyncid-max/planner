@@ -70,6 +70,7 @@ class HandleInertiaRequests extends Middleware
                         'isGrace' => $state['isGrace'],
                         'isActive' => $state['canWrite'],
                         'isReadOnly' => $state['isReadOnly'],
+                        'canManageTeam' => $user->isOwner() && (bool) ($workspace->plan?->can_add_members ?? false),
                         'adminContact' => $contact,
                     ];
                 })()

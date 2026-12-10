@@ -10,6 +10,7 @@ use App\Features\Reports\Controllers\ReportController;
 use App\Features\Settings\Controllers\ProfileController;
 use App\Features\Settings\Controllers\SettingsController as FeatureSettingsController;
 use App\Features\Tasks\Controllers\TaskController;
+use App\Features\Team\Controllers\TeamController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\ChecklistItemController;
@@ -53,6 +54,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/tugas', [TaskController::class, 'index'])->name('tasks.index');
         Route::get('/report', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/pemberitahuan', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::get('/tim', [TeamController::class, 'index'])->name('team.index');
         Route::get('/konten', [FeatureContentController::class, 'index'])->name('content.index');
         Route::get('/pilar', [PillarController::class, 'index'])->name('pillars.index');
         Route::get('/pengaturan', [FeatureSettingsController::class, 'index'])->name('settings.index');
@@ -103,6 +105,12 @@ Route::middleware('auth')->group(function () {
 
             Route::post('/pemberitahuan/baca-semua', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
             Route::post('/pemberitahuan/{id}/baca', [NotificationController::class, 'markRead'])->name('notifications.read');
+
+            Route::post('/team', [TeamController::class, 'store'])->name('team.store');
+            Route::put('/team/{member}', [TeamController::class, 'update'])->name('team.update');
+            Route::post('/team/{member}/reset-password', [TeamController::class, 'resetPassword'])->name('team.reset-password');
+            Route::post('/team/{member}/toggle-active', [TeamController::class, 'toggleActive'])->name('team.toggle-active');
+            Route::delete('/team/{member}', [TeamController::class, 'destroy'])->name('team.destroy');
         });
     });
 });

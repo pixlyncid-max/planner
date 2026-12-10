@@ -47,7 +47,7 @@ const NAV_ITEMS: NavItem[] = [
     { href: '/calendar', label: 'Calendar', Icon: Calendar, matchPrefix: '/calendar' },
     { href: '/tugas', label: 'Checklist To Do', Icon: CheckSquare, matchPrefix: '/tugas' },
     { href: '/report', label: 'Report', Icon: BarChart3, matchPrefix: '/report' },
-    { href: '/tim', label: 'Tim', Icon: Users, matchPrefix: '/tim', hidden: true },
+    { href: '/tim', label: 'Tim', Icon: Users, matchPrefix: '/tim' },
     { href: '/pengaturan', label: 'Pengaturan', Icon: Settings, matchPrefix: '/pengaturan' },
 ];
 
@@ -166,7 +166,12 @@ export function CustomerAppLayout({
                 </div>
 
                 <nav aria-label="Menu utama" className="space-y-0.5">
-                    {NAV_ITEMS.filter((item) => !item.hidden).map(({ href, label, Icon, matchPrefix }) => {
+                    {NAV_ITEMS.filter((item) => {
+                        if (item.href === '/tim') {
+                            return Boolean(subscription?.canManageTeam);
+                        }
+                        return !item.hidden;
+                    }).map(({ href, label, Icon, matchPrefix }) => {
                         const active = currentPath.startsWith(matchPrefix);
 
                         return (
