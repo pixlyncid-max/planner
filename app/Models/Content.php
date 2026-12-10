@@ -1,0 +1,147 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ContentFormat;
+use App\Enums\ContentStatus;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Database\Factories\ContentFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Content extends Model
+{
+    /** @use HasFactory<ContentFactory> */
+    use HasFactory;
+
+    protected $fillable = [
+        'account_id',
+        'pillar_id',
+        'title',
+        'format',
+        'status',
+        'publish_at',
+        'caption',
+        'production_notes',
+        'asset_url',
+        'board_position',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'format' => ContentFormat::class,
+            'status' => ContentStatus::class,
+            'publish_at' => 'datetime',
+            'board_position' => 'integer',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Account, $this>
+     */
+    public function account(): BelongsTo
+    {
+        return $this->belongsTo(Account::class);
+    }
+
+    /**
+     * @return BelongsTo<Pillar, $this>
+     */
+    public function pillar(): BelongsTo
+    {
+        return $this->belongsTo(Pillar::class);
+    }
+
+    /**
+     * @return HasMany<ChecklistItem, $this>
+     */
+    public function checklistItems(): HasMany
+    {
+        return $this->hasMany(ChecklistItem::class)->orderBy('sort_order');
+    }
+
+    /**
+     * @param  Builder<Content>  $query
+     * @return Builder<Content>
+     */
+    public function scopeForAccount(Builder $query, int|string|null $accountId): Builder
+    {
+        if ($accountId === null || $accountId === '') {
+            return $query;
+        }
+
+        return $query->where('account_id', (int) $accountId);
+    }
+
+    /**
+     * @param  Builder<Content>  $query
+     * @return Builder<Content>
+     */
+    public function scopeSearch(Builder $query, ?string $term): Builder
+    {
+        $trimmed = trim((string) $term);
+
+        if ($trimmed === '') {
+            return $query;
+        }
+
+        $pattern = '%'.$trimmed.'%';
+
+        return $query->where(function (Builder $subQuery) use ($pattern) {
+            $subQuery->where('title', 'like', $pattern)
+                ->orWhere('caption', 'like', $pattern)
+                ->orWhere('production_notes', 'like', $pattern);
+        });
+    }
+
+    /**
+     * Filter contents scheduled in the Monday-to-Sunday week containing $date.
+     *
+     * @param  Builder<Content>  $query
+     * @return Builder<Content>
+     */
+    public function scopeInWeek(Builder $query, CarbonInterface|string $date): Builder
+    {
+        $target = CarbonImmutable::parse($date);
+        $start = $target->startOfWeek(CarbonInterface::MONDAY)->startOfDay();
+        $end = $target->endOfWeek(CarbonInterface::SUNDAY)->endOfDay();
+
+        return $query->whereBetween('publish_at', [$start, $end]);
+    }
+
+    /**
+     * Filter contents scheduled in the calendar month containing $date.
+     *
+     * @param  Builder<Content>  $query
+     * @return Builder<Content>
+     */
+    public function scopeInMonth(Builder $query, CarbonInterface|string $date): Builder
+    {
+        $target = CarbonImmutable::parse($date);
+        $start = $target->startOfMonth()->startOfDay();
+        $end = $target->endOfMonth()->endOfDay();
+
+        return $query->whereBetween('publish_at', [$start, $end]);
+    }
+
+    /**
+     * Order contents by ascending publish_at, placing unscheduled items last.
+     *
+     * @param  Builder<Content>  $query
+     * @return Builder<Content>
+     */
+    public function scopeOrderedForTable(Builder $query): Builder
+    {
+        return $query->orderByRaw('publish_at IS NULL ASC')
+            ->orderBy('publish_at', 'asc')
+            ->orderBy('id', 'asc');
+    }
+}
