@@ -94,7 +94,7 @@
     <body>
         <main class="card">
             <div class="mascot" aria-hidden="true">
-                <img src="/pixel/logo-calendar.png" alt="" width="56" height="56" style="image-rendering: pixelated;" />
+                <img src="/icons/logo.svg" alt="" width="56" height="56" />
             </div>
             <h1>Tidak ada koneksi</h1>
             <p>Tidak ada koneksi. Coba lagi setelah perangkat Anda terhubung ke internet.</p>

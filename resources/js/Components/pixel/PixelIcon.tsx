@@ -93,9 +93,14 @@ export function PixelIcon({
             ? (document.querySelector('meta[name="app-base"]')?.getAttribute('content') ?? '')
             : '';
 
+    const src =
+        name === 'logo-calendar'
+            ? `${basePath}/icons/logo.svg`
+            : `${basePath}/pixel/${name}.png`;
+
     return (
         <img
-            src={`${basePath}/pixel/${name}.png`}
+            src={src}
             alt={alt}
             width={size}
             height={size}

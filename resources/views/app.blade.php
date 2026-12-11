@@ -13,9 +13,10 @@
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
         <meta name="apple-mobile-web-app-title" content="Content Planner">
-        <link rel="manifest" href="/manifest.webmanifest">
-        <link rel="apple-touch-icon" href="/icons/icon-180.png">
-        <link rel="icon" type="image/png" href="/icons/icon-192.png">
+        <link rel="manifest" href="{{ rtrim(request()->getBasePath(), '/') }}/manifest.webmanifest">
+        <link rel="apple-touch-icon" href="{{ rtrim(request()->getBasePath(), '/') }}/icons/icon-180.png">
+        <link rel="icon" type="image/svg+xml" href="{{ rtrim(request()->getBasePath(), '/') }}/icons/logo.svg">
+        <link rel="alternate icon" type="image/png" href="{{ rtrim(request()->getBasePath(), '/') }}/icons/icon-192.png">
         <title inertia>{{ config('app.name', 'Content Planner') }}</title>
         <script>
             (function () {
