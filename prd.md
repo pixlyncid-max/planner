@@ -4,12 +4,13 @@ Aplikasi perencanaan konten media sosial yang dijual ke publik dengan langganan 
 
 | | |
 |---|---|
-| Status | Draf 2 (menggantikan draf 1 yang untuk satu pengguna) |
+| Status | Draf 3 (UI baru glassmorphism dan pixel art, versi Android, pendaftaran dengan kode redeem) |
 | Stack | Laravel + Inertia + React (TypeScript), MySQL/MariaDB (XAMPP), Tailwind CSS |
-| Tema | Gelap, terang, dan ikuti sistem |
+| Platform | Web responsif dan **Android** (PWA yang bisa dipasang, opsional dikemas untuk Google Play). Satu codebase |
+| Tema | Gelap dan terang dengan gaya minimalis, glassmorphism hijau mint, dan ilustrasi pixel art. Bisa ikut sistem |
 | Model bisnis | Langganan prabayar, paket Starter dan Pro, siklus bulanan dan tahunan |
 | Pembayaran | Manual. Tanpa payment gateway. Admin mencatat pembayaran dan memperpanjang |
-| Pendaftaran | Tidak ada daftar mandiri. Akun pelanggan hanya dibuat admin |
+| Pendaftaran | Daftar mandiri **hanya dengan kode redeem dari admin** (sekali pakai). Admin juga tetap bisa membuat akun manual |
 
 Dokumen terkait: `database.md` (skema MySQL), `design.md` (desain antarmuka), `prompts.md` (urutan prompt pengerjaan).
 
@@ -18,6 +19,8 @@ Dokumen terkait: `database.md` (skema MySQL), `design.md` (desain antarmuka), `p
 ## 0. Kondisi proyek saat ini
 
 Sudah ada dan **tidak dibuat ulang**: login dan panel admin "Kelola pengguna" (cari, tambah pengguna, ringkasan Total/Aktif/Kedaluwarsa, kolom paket, masa aktif, jumlah akun dan konten, tombol +1 Bulan, +1 Tahun, Ubah, Nonaktifkan, Hapus).
+
+Desain antarmuka baru untuk web dan Android sudah dibuat dan menjadi acuan visual (lihat `design.md`). Halaman login yang ada saat ini (tanpa tautan daftar) akan diganti sesuai bagian 4.0.
 
 Yang perlu **diselaraskan** dengan dokumen ini ada di bagian 11.
 
@@ -80,15 +83,34 @@ Saat batas tercapai (akun, konten, anggota), tombol tambah menampilkan pesan yan
 ### 3.5 Pembayaran manual
 Alur: pelanggan membayar ke admin (transfer, QRIS pribadi, tunai, lainnya) → admin membuka dialog **Catat pembayaran dan perpanjang** → masa aktif bertambah, pembayaran tercatat. Tidak ada checkout online.
 
+### 3.6 Kode redeem (token pendaftaran)
+- Pelanggan baru mendaftar sendiri, tetapi **hanya dengan kode redeem yang dibuat admin**. Tanpa kode yang valid, akun tidak bisa dibuat.
+- **Satu kode untuk satu pendaftaran.** Setelah dipakai, kode **hangus** dan tidak bisa dipakai siapa pun lagi. Satu pengguna hanya bisa mendaftar dengan satu kode (email dan username unik).
+- Kode membawa paketnya: paket (Starter atau Pro), siklus, jumlah periode, dan paket anggota tambahan. Saat ditebus, workspace dibuat dengan paket itu dan masa aktif dimulai pada **hari penebusan**.
+- Kode bisa diberi batas waktu penebusan dan bisa dicabut admin selama belum dipakai.
+- Kode hanya untuk pendaftaran awal. Perpanjangan tetap lewat pencatatan pembayaran oleh admin. Anggota tim Pro dibuat langsung oleh Owner dan tidak memakai kode.
+- Pembayaran bisa dicatat admin saat kode dibuat, sehingga pendapatan tercatat walaupun kode belum ditebus.
+
 ## 4. Fitur pelanggan
+
+### 4.0 Masuk, daftar, dan lupa kata sandi
+Desain visual ada di `design.md` bagian 7. **Tidak ada login Google atau Apple.**
+- **L1 Masuk:** kolom **Email atau username**, **Kata sandi** (tombol Lihat), kotak **Ingat saya**, tautan **Lupa kata sandi?**, tombol **Masuk Sekarang**. Semua kegagalan memakai pesan yang sama ("Email, username, atau kata sandi salah"). Ada batas percobaan login.
+- **L2** Di bawah tombol masuk: **"Belum punya akun? Buat akun"** menuju halaman Daftar.
+- **L3 Daftar, langkah 1 (Kode redeem):** satu kolom kode berformat `CP-XXXX-XXXX-XXXX` (otomatis huruf besar, spasi dan tanda hubung berlebih diabaikan) dan tombol **Cek kode**. Bila valid, tampil ringkasan "Kode valid: Paket Pro, Bulanan, 1 bulan" lalu lanjut. Bila tidak, pesan seragam "Kode tidak valid atau sudah dipakai. Hubungi admin bila Anda yakin kode ini benar." (tidak membedakan salah, terpakai, kedaluwarsa, atau dicabut). Tersedia tautan "Belum punya kode? Hubungi admin".
+- **L4 Daftar, langkah 2 (Data akun):** nama lengkap, nama usaha atau brand (opsional, default nama lengkap), **username** (3 sampai 30 karakter: huruf kecil, angka, titik, garis bawah; unik tanpa membedakan huruf), email (unik), kata sandi (minimal 8 karakter, dengan indikator kekuatan) dan konfirmasi, serta centang setuju syarat layanan dan kebijakan privasi.
+- **L5 Kirim:** dalam satu transaksi database, server mengunci kode, memeriksa ulang masih tersedia, membuat workspace (paket dari kode), pengguna Owner, periode langganan (mulai hari ini), menghubungkan pembayaran terkait, menandai kode **Terpakai**, dan mencatat log. Pengguna langsung masuk dan diarahkan ke Dashboard dengan kartu "Mulai di sini". Bila kode ternyata dipakai orang lain pada saat yang sama, pengguna kembali ke langkah 1 dengan pesan seragam.
+- **L6 Keamanan penebusan:** batas percobaan kode salah (default 5 kali per 10 menit per alamat IP), jeda yang meningkat, setiap percobaan gagal tercatat di log. Kode dibuat acak secara kriptografis dan cukup panjang agar tidak bisa ditebak.
+- **L7 Lupa kata sandi:** isi email atau username, sistem mengirim tautan reset ke email terdaftar (berlaku 60 menit) dengan pesan netral yang tidak membocorkan apakah akun ada. Butuh pengaturan email (SMTP) di server. Bila SMTP belum diatur, halaman menampilkan "Hubungi admin" dan admin bisa mereset sandi dari panel.
+- **L8** Admin dapat menutup pendaftaran sementara lewat Pengaturan sistem. Saat ditutup, halaman Daftar menampilkan "Pendaftaran sedang ditutup. Hubungi admin."
 
 ### 4.1 Dashboard
 Filter **dropdown akun** di kanan atas ("Semua akun" atau satu akun). Semua blok mengikuti pilihan ini.
 
-- **D1 Status konten.** Kartu per status (Ide, Produksi, Review, Terjadwal, Terbit): jumlah konten dan persentase dari total, ditambah bar bertumpuk yang menunjukkan sebaran. Klik satu status membuka Content Planner terfilter ke status itu.
-- **D2 Target.** Untuk akun terpilih: progres target **mingguan** dan **bulanan** (`terhitung/target` dengan bar). Untuk "Semua akun": satu baris per akun yang punya target. Konten yang terhitung: berstatus Terjadwal atau Terbit dengan tanggal tayang di periode itu.
+- **D1 Status konten.** Lima kartu (Ide, Produksi, Review, Terjadwal, Terbit), masing-masing dengan ikon pixel art status, jumlah konten, dan persentase dari total. Klik satu kartu membuka Content Planner terfilter ke status itu (kartu terpilih diberi bingkai hijau bercahaya).
+- **D2 Target posting.** Satu kartu berisi baris **Mingguan** dan **Bulanan** untuk setiap akun, contoh "Konsultan Borneo (Instagram) - Mingguan 0/3" dan "- Bulanan 0/12", dengan bar progres. "Semua akun" menampilkan semua akun yang punya target. Satu akun hanya menampilkan dua barisnya. Konten yang terhitung: berstatus Terjadwal atau Terbit dengan tanggal tayang di periode itu.
 - **D3 Grafik performa.** Garis tren dari data Report: pilih metrik (jangkauan, tayangan, interaksi, engagement rate) dan periode (7, 30, 90 hari). Ada ringkasan angka total periode dan perbandingan dengan periode sebelumnya.
-- **D4 Konten terbaik dan terburuk.** Dua daftar, masing-masing 5 konten, berdasarkan engagement rate (metrik bisa diganti: jangkauan atau tayangan) pada periode yang sama dengan D3. Hanya konten yang punya data Report.
+- **D4 Konten terbaik dan terburuk.** Dua daftar, masing-masing 5 konten, berdasarkan engagement rate (metrik bisa diganti: jangkauan atau tayangan) pada periode yang sama dengan D3. Hanya konten yang punya data Report. Dropdown metrik berada di judul bagian "Peringkat konten" (default Engagement rate).
 - **D5** Bila belum ada data Report, D3 dan D4 menampilkan keadaan kosong dengan tombol "Isi report pertama".
 - **D6** Dashboard pelanggan baru yang masih kosong menampilkan kartu "Mulai di sini" berisi tiga langkah: tambah akun, tambah konten, isi report.
 
@@ -100,6 +122,7 @@ Daftar pekerjaan project.
 - **T4** Filter: akun, status, penanggung jawab. Pencarian judul.
 - **T5** Tanggal selesai tidak boleh sebelum tanggal mulai.
 - **T6** Saat tugas ditandai Selesai, waktu selesai dicatat.
+- **T7** Tombol **Dari template** membuat banyak tugas sekaligus dari Template checklist (bagian 4.9).
 
 ### 4.3 Calendar
 - **K1** Kalender bulanan, minggu mulai Senin. Default menampilkan **semua akun**.
@@ -124,6 +147,7 @@ Aturan:
 - **C4** Duplikat dan hapus (dengan "Urungkan" beberapa detik).
 - **C5** Konten berstatus Terbit menampilkan tombol **Isi report** yang membuka halaman Report dengan konten itu terpilih.
 - **C6** Konten yang dibuat ditandai pembuatnya (berguna di tim).
+- **C7** Tombol **Buat checklist produksi** pada konten membuka alur "terapkan template" dengan tanggal tayang konten sebagai acuan (bagian 4.9).
 
 ### 4.5 Report
 Halaman input data performa dan melihat grafiknya.
@@ -149,23 +173,38 @@ Halaman input data performa dan melihat grafiknya.
 - **M5** Owner tidak bisa melihat sandi yang sudah dibuat, hanya menggantinya.
 - **M6** Email harus unik di seluruh sistem.
 
-### 4.8 Pengaturan
-- **P1 Profil:** nama, ganti sandi.
-- **P2 Tema:** Ikuti sistem (default), Terang, Gelap. Disimpan per pengguna.
-- **P3 Akun media sosial:** tambah, ubah, arsipkan. Nama, platform, warna, target mingguan, target bulanan.
-- **P4 Pilar konten:** tambah, ubah, arsipkan. Nama dan warna.
+### 4.8 Akun media sosial (halaman sendiri)
+- **P3** Daftar, tambah, ubah, dan arsipkan akun: nama, platform, warna, target mingguan, target bulanan. Tampilan kartu dengan ikon platform, warna akun, dan progres target saat ini.
+- **P3a** Batas jumlah akun mengikuti paket (bagian 3.4).
+
+### 4.9 Pilar konten dan Template checklist
+
+**Pilar konten (halaman sendiri)**
+- **P4** Tambah, ubah nama dan warna, arsipkan pilar. Menampilkan jumlah konten per pilar.
+
+**Template checklist (halaman sendiri)**
+- **TC1** Daftar template: nama, deskripsi, tipe konten (opsional, sebagai saran), jumlah langkah. Tambah, ubah, duplikat, arsipkan.
+- **TC2** Setiap template berisi langkah: judul, **mulai** dan **selesai** dalam hitungan hari relatif terhadap **tanggal acuan** (contoh "Tulis naskah: H-6 sampai H-5", "Editing: H-3 sampai H-2", "Tayang: H-0"). Langkah bisa diurutkan dengan seret.
+- **TC3** Setiap workspace baru otomatis mendapat template bawaan (Reels, Carousel, Feed, Story, Video, Thread) yang boleh diubah atau dihapus.
+- **TC4 Terapkan template:** dari Checklist To Do ("Dari template") atau dari konten ("Buat checklist produksi"). Pilih template, pilih konten (tanggal tayangnya menjadi acuan) atau isi tanggal acuan manual, lihat pratinjau tanggal tiap tugas, lalu buat. Tugas dibuat berstatus Belum mulai dan terkait ke konten dan akunnya.
+- **TC5** Bila konten belum punya tanggal tayang, tanggal acuan wajib diisi manual. Tugas yang tanggalnya sudah lewat tetap dibuat dan diberi penanda.
+- **TC6** Mengubah template tidak mengubah tugas yang sudah dibuat sebelumnya.
+
+### 4.10 Pengaturan
+- **P1 Profil:** nama, username, email, ganti sandi.
+- **P2 Tampilan:** **Tema** (Ikuti sistem, Terang, Gelap) dan **Efek visual** (Penuh atau Hemat). Mode Hemat mematikan blur kaca, cahaya, dan animasi maskot supaya ringan di HP lama.
 - **P5 Info paket** (Owner): paket, siklus, masa aktif, batas pemakaian ("2 dari 3 akun"), kontak admin.
 - **P6 Ekspor data** (Owner): unduh semua data workspace sebagai JSON atau konten sebagai CSV. Tetap bisa dilakukan saat mode baca saja.
 
 ## 5. Fitur admin
 
-Panel admin memakai tampilan yang sudah ada. Navigasi atas: Pengguna, Pembayaran, Paket dan harga, Kupon, Ringkasan, Pengumuman, Log aktivitas, Pengaturan.
+Panel admin memakai tampilan yang sudah ada. Navigasi atas: Pengguna, **Token**, Pembayaran, Paket dan harga, Kupon, Ringkasan, Pengumuman, Log aktivitas, Pengaturan.
 
 ### 5.1 Sudah ada (disesuaikan)
 Daftar pengguna, cari, ringkasan jumlah, tombol aksi per pengguna. Penyesuaian di bagian 11.
 
 ### 5.2 Pelanggan
-- **A1 Tambah pelanggan:** nama, email, sandi awal (dibuat admin), paket, siklus, tanggal mulai, masa aktif, paket anggota tambahan (Pro). Opsi "catat pembayaran awal" sekaligus.
+- **A1 Tambah pelanggan manual** (jalur lain selain token, lihat 5.11): nama, username, email, sandi awal (dibuat admin), paket, siklus, tanggal mulai, masa aktif, paket anggota tambahan (Pro). Opsi "catat pembayaran awal" sekaligus.
 - **A2 Ubah pelanggan:** nama, email, paket, catatan internal. Reset sandi.
 - **A3 Nonaktifkan atau aktifkan** pelanggan. **Hapus** (penghapusan lunak 30 hari).
 - **A4** Kolom Data menampilkan jumlah akun dan konten, ditambah jumlah anggota tim untuk Pro.
@@ -197,33 +236,56 @@ Definisi angka ada di bagian 8.
 - **A19** Kartu: pelanggan berbayar aktif, akan habis (30 hari, bisa diatur), sudah habis, pendapatan bulan ini, pendapatan bulan lalu, pendapatan bulanan setara (MRR), tingkat berhenti (churn) bulan lalu.
 - **A20** Grafik pendapatan 12 bulan terakhir dan jumlah pelanggan aktif.
 - **A21** Daftar "Akan habis" dengan sisa hari dan tombol perpanjang.
-- **A22** Rincian pelanggan per paket dan siklus.
+- **A22** Rincian pelanggan per paket dan siklus. Kartu token (A35).
 
 ### 5.8 Log aktivitas
 - **A23** Daftar kejadian dengan filter pelanggan, pengguna, jenis kejadian, dan tanggal.
-- **A24** Yang dicatat: login dan login gagal, perubahan langganan dan pembayaran, aksi admin, impersonate, perubahan tim, ekspor data, penghapusan data. Perubahan konten harian tidak dicatat.
+- **A24** Yang dicatat: login dan login gagal, pendaftaran dan penebusan token, token dibuat dan dicabut, percobaan kode gagal, perubahan langganan dan pembayaran, aksi admin, impersonate, perubahan tim, ekspor data, penghapusan data. Perubahan konten harian tidak dicatat.
 
 ### 5.9 Pengumuman
 - **A25** Judul, isi, tingkat (Info atau Penting), target (semua pelanggan, paket tertentu, atau pelanggan tertentu), tampil dari dan sampai tanggal, aktif atau tidak.
 - **A26** Pelanggan menerimanya di Pemberitahuan (dan banner bila Penting). Admin melihat berapa pengguna yang sudah membaca.
 
 ### 5.10 Pengaturan sistem
-- **A27** Hari pemberitahuan sebelum habis (default 7, 3, 1, 0), lama masa tenggang (default 3 hari), ambang "akan habis" di ringkasan (default 30 hari), kontak admin (WhatsApp dan email) untuk tombol "hubungi admin".
+- **A27** Hari pemberitahuan sebelum habis (default 7, 3, 1, 0), lama masa tenggang (default 3 hari), ambang "akan habis" di ringkasan (default 30 hari), kontak admin (WhatsApp dan email) untuk tombol "hubungi admin", **buka atau tutup pendaftaran**, dan batas percobaan kode redeem.
 
-## 6. Tema dan struktur aplikasi
+### 5.11 Token pendaftaran (kode redeem)
+- **A28 Buat token:** paket, siklus, jumlah periode, paket anggota tambahan (Pro), **jumlah token** (1 sampai 100 sekaligus), label atau catatan (misal nama pembeli), batas waktu penebusan (opsional), dan opsi **catat pembayaran** (nominal dihitung otomatis dari harga dan kupon, metode, tanggal bayar).
+- **A29 Format kode:** `CP-XXXX-XXXX-XXXX`, huruf besar dan angka tanpa karakter yang mudah tertukar (tanpa 0, O, 1, I, L). Dibuat acak secara kriptografis.
+- **A30 Daftar token:** kode (tombol salin), paket dan siklus, jumlah periode, label, status (**Tersedia**, **Terpakai**, **Kedaluwarsa**, **Dicabut**), dipakai oleh (nama, email, tautan ke pelanggan), tanggal dipakai, berlaku sampai. Filter status, pencarian kode dan label, ekspor CSV untuk token yang dibuat bersamaan.
+- **A31 Cabut token:** hanya untuk yang masih Tersedia, dengan alasan. Bila token punya pembayaran yang belum ditebus, admin ditanya apakah pembayarannya ikut dibatalkan.
+- **A32 Sekali pakai:** setelah ditebus, token berstatus Terpakai (hangus) selamanya dan tidak bisa diaktifkan lagi. Token yang sudah dipakai tidak bisa dicabut atau diubah.
+- **A33 Salin pesan:** tombol yang menghasilkan teks siap kirim, contoh "Kode redeem Content Planner Anda: CP-... Paket Pro Bulanan (1 bulan). Daftar di https://.../daftar".
+- **A34** Diskon diberikan dengan menerapkan kupon saat token dibuat (bersama pencatatan pembayaran). Pelanggan tidak memasukkan kupon saat daftar.
+- **A35** Kartu ringkasan token di tab Token dan Ringkasan: tersedia, terpakai, kedaluwarsa, dicabut.
+- **A36** Setiap pembuatan, penebusan, pencabutan, dan percobaan gagal tercatat di Log aktivitas.
 
-**Tema**
-- Gelap, terang, atau ikuti sistem. Default ikuti sistem. Pilihan disimpan di profil pengguna dan diterapkan sebelum halaman tampil (tanpa kedipan).
-- Semua warna lewat token, sehingga satu komponen bekerja di kedua tema. Rincian di `design.md`.
+## 6. Tampilan, platform, dan struktur aplikasi
 
-**Navigasi pelanggan** (urutan menu): Dashboard, Content Planner, Calendar, Checklist To Do, Report, Tim (hanya Pro dan Owner), Pengaturan. Lonceng pemberitahuan dan menu pengguna di header.
+**Gaya visual:** minimalis dengan permukaan kaca (glassmorphism) berwarna hijau mint, ikon status dan ilustrasi bergaya pixel art, serta maskot kucing pixel. Pixel art hanya untuk ikon dan ilustrasi, bukan untuk teks. Detail di `design.md`.
+
+**Tema:** gelap, terang, atau ikuti sistem (default ikuti sistem), disimpan di profil dan diterapkan sebelum halaman tampil (tanpa kedipan). **Efek visual** Penuh atau Hemat untuk performa dan kenyamanan. Semua warna lewat token.
+
+**Platform**
+- **Web responsif** untuk desktop dan HP dengan satu codebase.
+- **Android** berupa aplikasi web progresif (PWA) yang bisa dipasang ke layar utama, dengan tata letak khusus layar kecil: bilah atas, navigasi bawah 5 menu, tombol "+" mengambang, kartu status yang bisa digeser. Bisa dikemas untuk Google Play lewat Trusted Web Activity. Membutuhkan domain HTTPS, jadi tidak bisa diuji sebagai aplikasi terpasang dari XAMPP lokal.
+- Fitur yang butuh aplikasi native penuh (notifikasi push native, widget) tidak termasuk. Bila nanti dibutuhkan, dibuat API versi 1 dan klien terpisah.
+
+**Navigasi web (sidebar, dikelompokkan)**
+- Utama: Dashboard, Content Planner, Calendar, Checklist To Do, Report
+- Kelola: Akun media sosial, Pilar konten, Template checklist
+- Lainnya: Tim (Owner paket Pro), Pengaturan
+
+**Navigasi Android (bilah bawah, 5 menu):** Dashboard, Calendar, Checklist To Do, Content Planner, Pengaturan. Menu lain (Report, Akun media sosial, Pilar konten, Template checklist, Tim) berada di halaman Pengaturan pada bagian "Lainnya". Tombol "+" mengambang membuka aksi cepat: Konten baru, Report baru, Tugas baru.
+
+Header di semua ukuran: judul halaman, dropdown akun, lonceng pemberitahuan, menu pengguna.
 
 **Mudah dirawat**
 - Backend dan frontend disusun **per fitur** (lihat bagian 10).
 - Aturan bisnis hanya ada di Action class, tidak di controller dan tidak di komponen React.
-- Satu set komponen antarmuka dipakai di semua halaman.
+- Satu set komponen antarmuka dipakai di semua halaman. Ilustrasi pixel art dipanggil lewat satu komponen (`PixelIcon`, `Mascot`) sehingga mudah diganti.
 - Nama kode bahasa Inggris, teks antarmuka bahasa Indonesia.
-- Dokumentasi: `README.md` (pasang dan jalankan), `docs/PETA-PROYEK.md` ("kalau mau ubah X, buka file Y"), `docs/PANDUAN-ADMIN.md` (langkah harian admin).
+- Dokumentasi: `README.md`, `docs/PETA-PROYEK.md` ("kalau mau ubah X, buka file Y"), `docs/PANDUAN-ADMIN.md`.
 
 ## 7. Aturan bisnis penting
 
@@ -236,6 +298,11 @@ Definisi angka ada di bagian 8.
 7. **Sandi anggota** dibuat Owner, disimpan ter-hash, dan wajib diganti saat login pertama.
 8. **Impersonate** mengikuti aturan A14 sampai A18.
 9. **Status konten:** aturan perpindahan di C2. Berada di satu Action (`MoveContentToStatus`) agar mudah diubah.
+10. **Kode redeem sekali pakai.** Penebusan dilakukan di server dalam satu transaksi dengan penguncian baris. Status Terpakai tidak bisa kembali ke Tersedia. Dua permintaan bersamaan untuk kode yang sama menghasilkan tepat satu akun.
+11. **Satu pengguna, satu kode.** Email dan username unik. Satu workspace tercipta dari tepat satu kode.
+12. **Respons pendaftaran seragam** untuk kode salah, terpakai, kedaluwarsa, dan dicabut, agar kode tidak bisa dites untuk mengetahui statusnya.
+13. **Login** menerima email atau username tanpa membedakan huruf besar dan kecil.
+14. **Template checklist:** tanggal tugas dihitung dari tanggal acuan saat diterapkan. Mengubah template kemudian tidak mengubah tugas yang sudah ada.
 
 ## 8. Definisi angka
 
@@ -260,6 +327,9 @@ Definisi angka ada di bagian 8.
 - **Aksesibilitas:** kontras AA di kedua tema, semua aksi bisa lewat keyboard, grafik punya tabel alternatif.
 - **Pengujian:** feature test untuk isolasi, batas paket, mode baca saja, aturan status, rumus angka (target, engagement, churn), impersonate, dan pembayaran.
 - **Lokalisasi:** Bahasa Indonesia, tanggal "08 Des 2026", mata uang Rupiah tanpa desimal.
+- **Keamanan pendaftaran:** pembatasan percobaan kode, pesan seragam, log percobaan gagal, transaksi dan penguncian baris pada penebusan, reset sandi dengan tautan sekali pakai berumur pendek.
+- **Kinerja tampilan:** efek kaca (blur) hanya pada permukaan tingkat atas (sidebar, kartu utama, modal), tidak pada setiap baris atau chip. Mode Hemat menonaktifkan blur dan cahaya. Hormati `prefers-reduced-motion` dan `prefers-reduced-transparency`. Diuji di HP Android kelas menengah.
+- **PWA:** manifest dan ikon, service worker untuk cangkang aplikasi dan halaman offline, data tidak disimpan offline.
 
 ## 10. Struktur proyek (per fitur)
 
@@ -272,14 +342,16 @@ app/
     Calendar/
     Reports/
     Tasks/
+    Auth/                   masuk, daftar dengan kode redeem, lupa sandi
     Accounts/               akun media sosial
     Pillars/
+    ChecklistTemplates/
     Team/
     Notifications/
     Settings/
     Billing/                bagian pelanggan: info paket, batas
     Admin/
-      Customers/ Payments/ Plans/ Coupons/ Impersonation/
+      Customers/ Tokens/ Payments/ Plans/ Coupons/ Impersonation/
       BusinessSummary/ ActivityLog/ Announcements/ SystemSettings/
   Models/
   Support/                  Tenant scope, PlanLimits, ActivityLogger
@@ -304,46 +376,59 @@ Aturan: satu fitur satu folder. File dibuka berdasarkan nama fitur. Tidak ada fo
 | Hapus = hapus permanen | Penghapusan lunak 30 hari |
 | Ringkasan Total, Aktif, Kedaluwarsa | Tambah akan habis, pendapatan, churn (bagian 5.7) |
 | Tidak ada peran anggota | Tambah peran `member` dan penanda workspace |
-| Tema hanya gelap | Dua tema dengan token (bagian 6) |
+| Tema gelap datar | Dua tema dengan token baru: kaca hijau mint, efek penuh atau hemat (`design.md`). Admin ikut token baru tanpa maskot |
+| Halaman login tanpa tautan daftar | Diganti sesuai bagian 4.0: masuk dengan email atau username, daftar dengan kode redeem, lupa sandi |
+| Pengguna tanpa username | Tambah kolom username unik. Pengguna lama diisi dari bagian lokal email |
+| Tombol "Tambah pengguna" di admin | Dipertahankan sebagai jalur manual. Tambah tab **Token** |
+| Pengaturan satu halaman | Akun media sosial, Pilar konten, dan Template checklist menjadi halaman menu sendiri |
 
-## 12. Rencana fase (Status Implementasi)
+## 12. Rencana fase
 
-| Fase | Isi | Status |
-|---|---|---|
-| 1 | Audit proyek yang ada, skema tenant (workspace, peran, paket), pengujian isolasi, sistem tema dan kerangka layout | Selesai |
-| 2 | Pengaturan (akun, pilar, profil, tema) dan Content Planner (tabel, form, papan) | Selesai |
-| 3 | Calendar | Selesai |
-| 4 | Report dan grafik | Selesai |
-| 5 | Dashboard | Selesai |
-| 6 | Checklist To Do | Selesai |
-| 7 | Langganan sisi pelanggan: batas paket, mode baca saja, Tim (Pro), Pemberitahuan | Selesai |
-| 8 | Admin lanjutan: paket dan harga, pembayaran dan perpanjangan, kupon, ringkasan bisnis, impersonate, log, pengumuman, pengaturan sistem | Selesai |
-| 9 | Ekspor dan cadangan, audit keamanan, aksesibilitas, poles, dokumentasi | Selesai |
+| Fase | Isi |
+|---|---|
+| 1 | Audit proyek, skema tenant, paket, token, dan template, pengujian isolasi |
+| 2 | Tema glass dan pixel art, kit komponen, kerangka layout web |
+| 3 | Masuk, daftar dengan kode redeem, lupa sandi, dan halaman Token di admin |
+| 4 | Akun media sosial, Pilar konten, Template checklist, Pengaturan |
+| 5 | Content Planner |
+| 6 | Calendar |
+| 7 | Report dan grafik |
+| 8 | Dashboard |
+| 9 | Checklist To Do dan penerapan template |
+| 10 | Langganan sisi pelanggan: batas paket, mode baca saja, Pemberitahuan, Tim |
+| 11 | Admin: pelanggan, paket dan harga, pembayaran (termasuk pembayaran token), kupon, ringkasan, pengumuman, pengaturan |
+| 12 | Admin: impersonate dan log aktivitas |
+| 13 | Ekspor data dan cadangan |
+| 14 | Android: tata letak layar kecil, PWA, paket untuk Google Play |
+| 15 | Audit keamanan, aksesibilitas, poles, dokumentasi |
 
-### Catatan Penyimpangan dari Rencana Awal
-- **Migrasi skema konten & tugas:** kolom lama `checklist_items` dan `checklist_templates` tetap dipertahankan di database untuk kompatibilitas mundur, sementara alur produksi aktif menggunakan fitur **Checklist To Do** (`tasks`).
-- **Impor JSON pelanggan:** sesuai asumsi bagian 13 butir 9, tab **Data** di Pengaturan pelanggan berfokus pada **Unduh JSON** dan **Unduh CSV** oleh Owner (impor massal ditunda).
-- **Pembersihan pelanggan terhapus lunak (`workspaces:purge`):** bila workspace sudah memiliki arsip `payments` (relasi `RESTRICT`), seluruh data operasional & pengguna dihapus permanen sementara baris `workspaces` tetap dipertahankan dalam status terhapus lunak agar arsip pembayaran tetap utuh.
-
-Alasan urutan: Dashboard bergantung pada Content Planner dan Report. Fitur langganan dibangun setelah fitur inti supaya batas paket bisa diuji dengan data nyata.
+Alasan urutan: kode redeem dan pendaftaran dibangun lebih awal agar pelanggan nyata bisa dibuat sejak fitur inti siap diuji. Dashboard bergantung pada Content Planner dan Report. Batas paket diuji setelah fitur inti ada.
 
 ## 13. Asumsi dan pertanyaan terbuka
 
 Hal berikut kuputuskan sendiri agar dokumen bisa berjalan. Mohon dikonfirmasi atau dikoreksi.
 
-1. **"Target Project" di Dashboard** kuartikan sebagai target posting mingguan dan bulanan per akun. Bila maksudnya progres Checklist To Do, blok D2 perlu diganti.
-2. **Anggota bawaan 5** kuhitung **di luar Owner** (total 6 pengguna). Bila 5 termasuk Owner, kuota menjadi 4 anggota.
-3. **Peran Member** tidak berbeda satu sama lain dan bisa mengubah semua data kecuali tim dan paket. Belum ada peran khusus seperti peninjau.
-4. **Platform melekat pada akun.** Satu akun = satu platform, dan platform di konten terisi otomatis. Bila satu merek perlu beberapa platform, buat satu akun per platform.
-5. **Satu link** per jenis (referensi, brief, design). Belum mendukung banyak link.
-6. **Checklist produksi per konten dari draf 1 dihapus** dan digantikan Checklist To Do (tugas bisa dikaitkan ke konten).
-7. **Perilaku setelah habis:** masa tenggang 3 hari lalu baca saja. Bisa diatur admin.
-8. **Batas Starter dan Pro** pada bagian 3.1 hanya contoh.
-9. **Ekspor ada, impor data ditunda.** Pelanggan baru mengisi data dari awal.
-10. **Kupon diterapkan admin**, bukan diisi pelanggan sendiri, karena tidak ada checkout.
-11. **Data report diinput manual.** Tidak ada integrasi API platform.
-12. **Log aktivitas** hanya kejadian penting (bagian 5.8).
-13. **Pemberitahuan hanya di dalam aplikasi.** Email pengingat bisa ditambahkan nanti.
+1. **Android = PWA.** Aplikasi Android berupa web yang dipasang (satu codebase dengan web), bisa dikemas ke Google Play lewat Trusted Web Activity. Bukan aplikasi native terpisah. Bila kamu ingin native penuh (React Native atau lainnya), perlu API baru dan klien terpisah, dan itu menambah pekerjaan cukup besar.
+2. **Target posting** adalah target mingguan dan bulanan per akun (dikonfirmasi oleh desain baru).
+3. **Anggota bawaan Pro 5 orang** dihitung di luar Owner (total 6 pengguna).
+4. **Peran Member** sama untuk semua anggota dan bisa mengubah semua data kecuali tim dan paket.
+5. **Satu akun = satu platform.** Platform di form konten terisi otomatis dari akun.
+6. **Satu link** per jenis (referensi, brief, design).
+7. **Checklist produksi per konten dari draf lama diganti** oleh Checklist To Do dan Template checklist.
+8. **Setelah paket habis:** masa tenggang 3 hari lalu baca saja. Bisa diatur admin.
+9. **Batas Starter dan Pro** pada bagian 3.1 hanya contoh.
+10. **Ekspor ada, impor data ditunda.**
+11. **Kupon diterapkan admin** saat membuat token atau mencatat pembayaran, bukan diisi pelanggan saat daftar.
+12. **Data report diinput manual.** Tidak ada integrasi API platform.
+13. **Log aktivitas** hanya kejadian penting. **Pemberitahuan** hanya di dalam aplikasi.
+14. **Username baru.** Login memakai email atau username (sesuai desain baru), jadi pengguna perlu username.
+15. **Lupa kata sandi lewat email** membutuhkan SMTP di server. Tanpa SMTP, pelanggan menghubungi admin.
+16. **Tanpa verifikasi email saat daftar.** Kode redeem dianggap bukti pembelian.
+17. **Periode grafik 7, 30, 90 hari.** Desain menampilkan "50", kuanggap salah ketik.
+18. **Urutan menu dikelompokkan** (Utama, Kelola, Lainnya), berbeda dari urutan di gambar desain yang menaruh Pengaturan di tengah.
+19. **Warna status baru** mengikuti palet hijau: Ide kuning, Produksi oranye, Review biru muda, Terjadwal ungu, Terbit koral. Bisa diubah.
+20. **Admin** otomatis ikut warna dan komponen baru, tanpa maskot dan dengan efek hemat. Beri tahu bila admin harus tetap seperti sekarang.
+21. **Kode redeem** hanya untuk pendaftaran awal, tidak untuk perpanjangan.
 
 ## 14. Kriteria penerimaan (ringkas)
 
@@ -357,3 +442,9 @@ Hal berikut kuputuskan sendiri agar dokumen bisa berjalan. Mohon dikonfirmasi at
 - Impersonate: alasan wajib, banner terlihat, aksi sensitif diblokir, semua tercatat.
 - Kedua tema tampil benar di seluruh layar, termasuk grafik dan kontrol bawaan browser.
 - Orang yang belum pernah melihat kodenya bisa menemukan lokasi sebuah fitur lewat `docs/PETA-PROYEK.md`.
+- Kode redeem hanya bisa ditebus sekali, bahkan saat dua permintaan masuk bersamaan (diuji paralel). Kode yang sudah dipakai ditolak dengan pesan seragam.
+- Pendaftaran tanpa kode valid tidak membuat akun apa pun. Satu pengguna tidak bisa mendaftar dua kali dengan kode berbeda memakai email atau username yang sama.
+- Halaman login tidak menampilkan Google atau Apple, dan bisa dipakai masuk dengan email maupun username.
+- Admin bisa membuat token (satu atau banyak), melihat statusnya, mencabutnya, dan menyalin pesan siap kirim.
+- Template checklist menghasilkan tugas dengan tanggal yang benar dari tanggal acuan.
+- Di layar Android: bilah bawah 5 menu, tombol "+" mengambang, kartu status bisa digeser. Aplikasi bisa dipasang sebagai PWA. Mode Hemat menghilangkan blur dan cahaya.

@@ -1,6 +1,6 @@
 # Database — Content Planner
 
-Desain basis data untuk `prd.md` (draf 2). Target: **MySQL 8 atau MariaDB 10.4+ (XAMPP)**. Implementasi lewat migration Laravel. Dokumen ini adalah acuan struktur, bukan pengganti migration.
+Desain basis data untuk `prd.md` (draf 3). Target: **MySQL 8 atau MariaDB 10.4+ (XAMPP)**. Implementasi lewat migration Laravel. Dokumen ini adalah acuan struktur, bukan pengganti migration.
 
 ## 1. Konvensi
 
@@ -49,6 +49,7 @@ Desain basis data untuk `prd.md` (draf 2). Target: **MySQL 8 atau MariaDB 10.4+ 
 | `subscription_periods` | Riwayat masa aktif (sumber kebenaran akses dan churn) |
 | `payments` | Pembayaran manual yang dicatat admin |
 | `coupons`, `coupon_redemptions` | Kupon dan pemakaiannya |
+| `registration_tokens` | Kode redeem pendaftaran (sekali pakai) |
 | `announcements`, `announcement_reads` | Pengumuman dan status baca |
 | `impersonation_logs` | Jejak audit "masuk sebagai pengguna" |
 | `activity_logs` | Log kejadian penting |
@@ -64,6 +65,8 @@ Desain basis data untuk `prd.md` (draf 2). Target: **MySQL 8 atau MariaDB 10.4+ 
 | `contents` | Konten yang direncanakan |
 | `tasks` | Checklist To Do |
 | `reports` | Data performa konten |
+| `checklist_templates` | Template checklist (kumpulan langkah) |
+| `checklist_template_items` | Langkah di dalam template, dengan hari relatif |
 
 Tabel bawaan Laravel (`sessions`, `jobs`, `failed_jobs`, `cache`, `password_reset_tokens`) tidak diuraikan di sini.
 
@@ -97,6 +100,13 @@ erDiagram
     accounts ||--o{ tasks : "terkait (opsional)"
     contents ||--o{ tasks : "terkait (opsional)"
     users    ||--o{ tasks : "penanggung jawab"
+
+    plans ||--o{ registration_tokens : "paket token"
+    registration_tokens ||--o| workspaces : "ditebus menjadi"
+    registration_tokens ||--o| users : "dipakai oleh"
+    registration_tokens ||--o| payments : "dibayar"
+    workspaces ||--o{ checklist_templates : "memiliki"
+    checklist_templates ||--o{ checklist_template_items : "berisi"
 ```
 
 ## 5. Nilai enum
@@ -117,6 +127,8 @@ erDiagram
 | `announcement.level` | `info`, `important` | Info, Penting |
 | `announcement.target` | `all`, `plan`, `workspace` | Semua, Paket tertentu, Pelanggan tertentu |
 | `theme_preference` | `system`, `light`, `dark` | Ikuti sistem, Terang, Gelap |
+| `effects_preference` | `full`, `lite` | Efek visual Penuh, Hemat |
+| `registration_token.status` | `available`, `redeemed`, `revoked` | Tersedia, Terpakai, Dicabut. **Kedaluwarsa** tidak disimpan: dihitung dari `valid_until` bila status masih `available` |
 | `impersonation.mode` | `view_only`, `full` | Hanya lihat, Bisa ubah |
 
 ## 6. Struktur tabel
@@ -175,12 +187,14 @@ Indeks: `(status, expires_on)`, `(plan_id)`, `(deleted_at)`.
 | id | BIGINT UNSIGNED PK | |
 | workspace_id | FK workspaces?, CASCADE | null untuk admin |
 | name | VARCHAR(100) | |
+| username | VARCHAR(30) UQ | huruf kecil, angka, titik, garis bawah. Unik tanpa membedakan huruf. Dipakai untuk masuk (selain email) |
 | email | VARCHAR(190) UQ | unik di seluruh sistem |
 | password | VARCHAR(255) | ter-hash |
 | role | VARCHAR(10) | `admin`, `owner`, `member` |
 | is_active | BOOLEAN | default true |
 | must_change_password | BOOLEAN | default true untuk akun buatan admin atau owner |
 | theme_preference | VARCHAR(10) | default `system` |
+| effects_preference | VARCHAR(8) | default `full` |
 | last_login_at | DATETIME? | |
 | last_login_ip | VARCHAR(45)? | |
 | remember_token | VARCHAR(100)? | |
@@ -188,7 +202,7 @@ Indeks: `(status, expires_on)`, `(plan_id)`, `(deleted_at)`.
 | created_at, updated_at | TIMESTAMP | |
 
 Indeks: `(workspace_id, role)`, `(workspace_id, is_active)`.
-Aturan di aplikasi: tepat satu `owner` per workspace; `admin` tidak punya workspace; `member` hanya pada paket yang `can_add_members`.
+Login menerima `email` atau `username` (dibandingkan tanpa membedakan huruf). Aturan di aplikasi: tepat satu `owner` per workspace; `admin` tidak punya workspace; `member` hanya pada paket yang `can_add_members`.
 
 ### 6.5 subscription_periods
 Sumber kebenaran masa aktif. Satu baris per periode yang dibayar atau diberikan.
@@ -213,7 +227,7 @@ Aktif bila hari ini antara `starts_on` dan `ends_on` dan `workspaces.status = ac
 | Kolom | Tipe | Catatan |
 |---|---|---|
 | id | BIGINT UNSIGNED PK | |
-| workspace_id | FK workspaces, RESTRICT | pembayaran tidak ikut terhapus bersama pelanggan |
+| workspace_id | FK workspaces?, RESTRICT | pembayaran tidak ikut terhapus bersama pelanggan. **Null hanya** selama pembayaran milik token yang belum ditebus. Diisi saat token ditebus |
 | plan_id | FK plans, RESTRICT | |
 | billing_cycle | VARCHAR(10) | |
 | quantity | TINYINT UNSIGNED | jumlah periode, default 1 |
@@ -223,6 +237,7 @@ Aktif bila hari ini antara `starts_on` dan `ends_on` dan `workspaces.status = ac
 | member_amount | BIGINT UNSIGNED | |
 | discount_amount | BIGINT UNSIGNED | default 0 |
 | coupon_id | FK coupons?, SET NULL | |
+| registration_token_id | FK registration_tokens?, SET NULL | terisi bila pembayaran dicatat saat token dibuat |
 | total_amount | BIGINT UNSIGNED | base + member − discount. 0 untuk perpanjang gratis |
 | is_complimentary | BOOLEAN | perpanjang gratis |
 | method | VARCHAR(10) | |
@@ -310,7 +325,7 @@ Indeks: `(workspace_id, created_at)`, `(event, created_at)`, `(user_id, created_
 
 ### 6.12 app_settings
 `key` VARCHAR(60) **PK**, `value` TEXT, `updated_by` FK users? (SET NULL), `updated_at`.
-Kunci awal: `expiry_notice_days` ("7,3,1,0"), `grace_days` ("3"), `expiring_soon_days` ("30"), `contact_whatsapp`, `contact_email`, `deletion_purge_days` ("30").
+Kunci awal: `expiry_notice_days` ("7,3,1,0"), `grace_days` ("3"), `expiring_soon_days` ("30"), `contact_whatsapp`, `contact_email`, `deletion_purge_days` ("30"), `registration_enabled` ("1"), `token_max_attempts` ("5"), `token_attempt_window_minutes` ("10").
 
 ### 6.13 accounts (media sosial)
 | Kolom | Tipe | Catatan |
@@ -414,6 +429,69 @@ Indeks: `(workspace_id, status, end_date)`, `(workspace_id, assigned_to)`, `(wor
 
 Indeks: `(workspace_id, posted_date)`, `(workspace_id, account_id, posted_date)`, `(workspace_id, engagement_rate)`, UQ `(content_id)`.
 
+### 6.18 registration_tokens
+| Kolom | Tipe | Catatan |
+|---|---|---|
+| id | BIGINT UNSIGNED PK | |
+| code | VARCHAR(20) UQ | format `CP-XXXX-XXXX-XXXX`, huruf besar. 12 karakter acak dari alfabet 32 karakter tanpa 0, O, 1, I, L |
+| plan_id | FK plans, RESTRICT | |
+| billing_cycle | VARCHAR(10) | |
+| quantity | TINYINT UNSIGNED | jumlah periode, default 1 |
+| months | SMALLINT UNSIGNED | quantity × (1 atau 12) |
+| extra_member_packs | TINYINT UNSIGNED | default 0 |
+| label | VARCHAR(120)? | catatan admin, misal nama pembeli |
+| batch_ref | VARCHAR(40)? | pengelompok token yang dibuat bersamaan |
+| valid_until | DATE? | batas penebusan. null = tanpa batas |
+| status | VARCHAR(10) | `available`, `redeemed`, `revoked` |
+| redeemed_at | DATETIME? | |
+| redeemed_by | FK users?, SET NULL, **UQ** | pengguna (owner) yang memakai. UQ: satu pengguna satu token |
+| workspace_id | FK workspaces?, SET NULL, **UQ** | workspace yang tercipta dari token ini |
+| revoked_at | DATETIME? | |
+| revoked_by | FK users?, SET NULL | |
+| revoke_reason | VARCHAR(255)? | |
+| created_by | FK users?, SET NULL | admin |
+| created_at, updated_at | TIMESTAMP | |
+
+Indeks: UQ `(code)`, `(status, valid_until)`, `(plan_id)`, `(batch_ref)`.
+
+Aturan penebusan (dalam satu transaksi):
+1. `SELECT ... FROM registration_tokens WHERE code = ? FOR UPDATE`.
+2. Tolak bila tidak ada, `status <> 'available'`, atau `valid_until < CURDATE()`. Semua penolakan memberi respons yang sama.
+3. Buat `workspaces`, `users` (owner), `subscription_periods`, hubungkan `payments` terkait (isi `workspace_id`).
+4. Set `status = 'redeemed'`, `redeemed_at`, `redeemed_by`, `workspace_id`.
+5. Penebusan kedua pada kode yang sama menemui status `redeemed` dan ditolak. Dua permintaan bersamaan diserialkan oleh `FOR UPDATE`.
+
+Token tidak pernah dihapus (jejak audit), termasuk yang dicabut atau terpakai.
+
+### 6.19 checklist_templates
+| Kolom | Tipe | Catatan |
+|---|---|---|
+| id | BIGINT UNSIGNED PK | |
+| workspace_id | FK workspaces, CASCADE | |
+| name | VARCHAR(80) | |
+| description | VARCHAR(255)? | |
+| content_type | VARCHAR(12)? | saran tipe konten (opsional) |
+| sort_order | INT UNSIGNED | |
+| archived_at | TIMESTAMP? | |
+| created_at, updated_at | TIMESTAMP | |
+
+Indeks: UQ `(workspace_id, name)`, UQ `(workspace_id, id)`.
+
+### 6.20 checklist_template_items
+| Kolom | Tipe | Catatan |
+|---|---|---|
+| id | BIGINT UNSIGNED PK | |
+| workspace_id | FK workspaces, CASCADE | |
+| template_id | FK checklist_templates, CASCADE | |
+| title | VARCHAR(160) | |
+| start_offset_days | SMALLINT | hari relatif tanggal acuan. Negatif = sebelum, 0 = hari acuan |
+| end_offset_days | SMALLINT | `CHECK (end_offset_days >= start_offset_days)` |
+| sort_order | INT UNSIGNED | |
+| created_at, updated_at | TIMESTAMP | |
+
+Indeks: `(workspace_id, template_id, sort_order)`.
+Contoh: "Tulis naskah" mulai -6, selesai -5 artinya H-6 sampai H-5. Saat template diterapkan dengan tanggal acuan 20 Des, tugas dibuat dengan `start_date` 14 Des dan `end_date` 15 Des. Tugas yang dibuat tidak menyimpan hubungan ke item template, sehingga perubahan template tidak memengaruhinya.
+
 ## 7. Contoh query penting
 
 Parameter ditulis `:nama`. Semua query pelanggan selalu menyertakan `workspace_id = :ws`, dalam aplikasi ditambahkan otomatis oleh global scope.
@@ -510,11 +588,24 @@ WHERE p.ends_on >= :month_start AND p.ends_on < :next_month_start;
 -- churn % = berhenti / jatuh_tempo * 100
 ```
 
+**Ringkasan token (Admin)**
+```sql
+SELECT
+  SUM(status = 'available' AND (valid_until IS NULL OR valid_until >= CURDATE())) AS tersedia,
+  SUM(status = 'available' AND valid_until < CURDATE())                        AS kedaluwarsa,
+  SUM(status = 'redeemed')                                                    AS terpakai,
+  SUM(status = 'revoked')                                                     AS dicabut
+FROM registration_tokens;
+```
+
 ## 8. Siklus data
 
 | Kejadian | Yang terjadi di database |
 |---|---|
-| Admin membuat pelanggan | baris `workspaces` + `users` (owner), opsional `payments` + `subscription_periods` |
+| Admin membuat pelanggan manual | baris `workspaces` + `users` (owner), opsional `payments` + `subscription_periods`, template checklist bawaan disalin ke workspace |
+| Admin membuat token | baris `registration_tokens` (satu per kode). Bila pembayaran dicatat: baris `payments` dengan `workspace_id` null dan `registration_token_id` terisi |
+| Pelanggan menebus token | satu transaksi: kunci token, buat `workspaces`, `users`, `subscription_periods`, isi `payments.workspace_id`, salin template checklist bawaan, tandai token `redeemed` |
+| Admin mencabut token | `status = revoked` dengan alasan. Pembayaran terkait (bila ada) dibatalkan (void) jika admin memilih demikian |
 | Admin mencatat pembayaran | baris `payments`, baris `subscription_periods` (mulai dari `max(hari ini, expires_on + 1)`), `workspaces.expires_on`, `plan_id`, `billing_cycle`, `extra_member_packs` diperbarui. Satu transaksi |
 | Pembayaran dibatalkan | `payments.status = void`, periode terkait dihapus, `expires_on` dihitung ulang dari periode tersisa. Satu transaksi |
 | Perpanjang gratis | `payments` dengan `is_complimentary = 1`, `total_amount = 0`, alasan wajib |
@@ -527,11 +618,11 @@ WHERE p.ends_on >= :month_start AND p.ends_on < :next_month_start;
 1. `plans`, `plan_prices`
 2. `workspaces` (tanpa FK ke `users` dulu)
 3. `users` (tambah kolom `workspace_id`, `role`, dan lainnya ke tabel yang sudah ada), lalu FK `workspaces.created_by`
-4. `payments`, `subscription_periods`
+4. `registration_tokens` (kolom `redeemed_by` dan `workspace_id` ditambahkan setelah tabel pengguna dan workspace ada), `payments`, `subscription_periods`
 5. `coupons`, `coupon_redemptions`
 6. `accounts`, `pillars`
 7. `contents`
-8. `tasks`, `reports`
+8. `checklist_templates`, `checklist_template_items`, `tasks`, `reports`
 9. `announcements`, `announcement_reads`
 10. `impersonation_logs`, `activity_logs`, `app_settings`, `notifications`
 11. FK gabungan penguat tenant (bagian 2 butir 4)
@@ -543,7 +634,9 @@ WHERE p.ends_on >= :month_start AND p.ends_on < :next_month_start;
 2. Isi `users.workspace_id` dan `role = owner`. Pengguna admin tetap `role = admin`, `workspace_id` null.
 3. Buat satu `subscription_periods` per pelanggan yang menutupi masa aktif lama (tanpa pembayaran), supaya angka MRR dan churn mulai benar dari catatan pembayaran berikutnya.
 4. Isi `workspace_id` pada semua data akun dan konten lama.
-5. Jalankan di database salinan dulu, bandingkan jumlah baris sebelum dan sesudah.
+5. Isi `users.username` dari bagian lokal email (huruf kecil, buang karakter tidak valid, tambah angka bila bentrok). Isi `effects_preference = full`.
+6. Salin template checklist bawaan ke setiap workspace yang sudah ada.
+7. Jalankan di database salinan dulu, bandingkan jumlah baris sebelum dan sesudah.
 
 ## 11. Data awal (seeder)
 
@@ -559,3 +652,5 @@ WHERE p.ends_on >= :month_start AND p.ends_on < :next_month_start;
 - `CHECK` diterapkan mulai MariaDB 10.2.1 dan MySQL 8.0.16. Tetap validasi juga di aplikasi.
 - Hindari kolom `GENERATED` untuk engagement rate agar portabel antara MySQL dan MariaDB. Nilainya dihitung di Action saat menyimpan.
 - Cadangan: `mysqldump --single-transaction` terjadwal, simpan di luar folder web, dan uji pemulihan berkala.
+- Template checklist bawaan (Reels, Carousel, Feed, Story, Video, Thread) disalin ke setiap workspace baru oleh Action `CreateWorkspace`, baik lewat token maupun pembuatan manual oleh admin.
+- Token contoh untuk lingkungan lokal: beberapa token Tersedia, satu Terpakai, satu Dicabut, satu Kedaluwarsa.

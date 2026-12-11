@@ -1,86 +1,99 @@
-# CLAUDE.md
+# CLAUDE.md — Aturan Kerja Content Planner
 
-Panduan kerja wajib untuk proyek **Content Planner**. Selalu baca dokumen ini di awal setiap sesi sebelum menulis atau mengubah kode.
+Dokumen ini wajib dibaca di awal setiap sesi sebelum merencanakan atau menulis kode.
 
 ## Sumber Kebenaran
-
-- [prd.md](prd.md) — sumber kebenaran untuk fitur, peran, paket langganan, aturan bisnis, struktur fitur, dan rencana fase.
-- [database.md](database.md) — sumber kebenaran untuk struktur tabel, relasi, indeks, enum, dan aturan migrasi MySQL/MariaDB.
-- [design.md](design.md) — sumber kebenaran untuk tampilan, token warna tema gelap & terang, komponen, tata letak, responsivitas, aksesibilitas, dan tulisan antarmuka.
+- **`prd.md`**: sumber kebenaran fitur, alur pengguna, dan aturan bisnis.
+- **`database.md`**: sumber kebenaran struktur tabel, relasi, indeks, dan konvensi basis data.
+- **`design.md`**: sumber kebenaran gaya visual, token CSS, komponen UI, dan perilaku antarmuka (web & Android PWA).
 
 ---
 
 ## Ringkasan Proyek & Stack
-
-- **Proyek:** Content Planner, aplikasi langganan untuk mengelola konten media sosial. Dijual dengan paket **Starter** dan **Pro** (siklus **Bulanan** atau **Tahunan**). Pembayaran dicatat dan diperpanjang **manual oleh admin** (tanpa payment gateway). Pelanggan tidak dapat mendaftar sendiri.
-- **Stack:** Laravel (versi stabil terbaru), Inertia.js, React dengan TypeScript (`strict`), Tailwind CSS, MySQL/MariaDB (XAMPP).
-- **Yang sudah ada dan JANGAN dibuat ulang:** login dan panel admin **"Kelola pengguna"**. Hanya sesuaikan dan tambahkan sesuai dokumen (`prd.md` bagian 11).
-
----
-
-## Aturan Produk
-
-- **Isolasi data tenant (`workspace_id`):** Semua data pelanggan milik workspace (`workspace_id`). Semua query wajib dibatasi ke workspace lewat global scope dan dijaga policy. Controller **tidak pernah** menerima `workspace_id` dari input pengguna. Kebocoran data antar pelanggan adalah cacat paling serius.
-- **Peran & Paket:** Peran terdiri dari `admin`, `owner`, dan `member`. Paket terdiri dari `starter` dan `pro`. Batas paket (akun, konten, anggota) dan mode baca saja ditegakkan di **SERVER**, bukan hanya disembunyikan di layar.
-- **Tema (Gelap, Terang, Ikuti Sistem):** Semua warna dikendalikan melalui token CSS variables (`design.md` bagian 2) dengan atribut `data-theme="dark"` / `data-theme="light"`. **Dilarang menulis nilai hex langsung di komponen.**
-- **Tipe data keuangan & tanggal:** Uang disimpan sebagai rupiah bulat (`BIGINT UNSIGNED`, tanpa desimal/float). Tanggal tayang dan masa aktif disimpan sebagai `DATE` (tanpa zona waktu).
+- **Produk**: Content Planner — produk langganan untuk merencanakan, menjadwalkan, dan mengevaluasi konten media sosial.
+- **Platform**: Web responsif dan Android (PWA, satu codebase).
+- **Model Langganan**: Paket `starter` dan `pro`, siklus `monthly` (bulanan) dan `yearly` (tahunan). Tanpa payment gateway; admin mencatat pembayaran dan memperpanjang masa aktif secara manual.
+- **Pendaftaran**: Pelanggan baru mendaftar mandiri **hanya** menggunakan kode redeem (token) sekali pakai dari admin. Tidak ada login Google, Apple, atau sosial lainnya.
+- **Stack**: Laravel (versi stabil terbaru), Inertia, React dengan TypeScript strict, Tailwind CSS, MySQL/MariaDB (XAMPP).
+- **Bagian yang sudah ada & JANGAN dibuat ulang**: login dan panel admin "Kelola pengguna" (diselaraskan bertahap sesuai `prd.md` bagian 11). Halaman login lama diganti sesuai `prd.md` bagian 4.0.
 
 ---
 
-## Aturan Kode
+## Aturan Produk & Bisnis
+1. **Isolasi Data (Tenant)**:
+   - Semua data pelanggan terikat ke `workspace_id`.
+   - Query Eloquent otomatis dibatasi ke workspace aktif lewat global scope dan dijaga oleh Policy.
+   - Controller **tidak pernah** menerima `workspace_id` dari input pengguna.
+   - Kebocoran data antar pelanggan adalah cacat paling serius.
+2. **Peran & Batas Paket**:
+   - Peran: `admin`, `owner`, `member`. Paket: `starter`, `pro`.
+   - Batas paket (jumlah akun, konten aktif, kuota anggota Pro) dan mode baca saja (setelah masa tenggang berakhir) ditegakkan di **SERVER**, bukan sekadar disembunyikan di UI. Saat baca saja, hanya ekspor data dan ganti tema/efek yang tetap diizinkan.
+3. **Kode Redeem (Token Pendaftaran)**:
+   - Sekali pakai (`available` -> `redeemed`), ditebus dalam satu transaksi database dengan penguncian baris (`SELECT ... FOR UPDATE`).
+   - Respons penolakan selalu seragam (tidak membedakan salah, terpakai, kedaluwarsa, atau dicabut).
+   - Percobaan penebusan dibatasi (rate limit) dan percobaan gagal dicatat di log aktivitas.
+   - Satu pengguna satu kode (email dan username unik).
+4. **Uang & Tanggal**:
+   - Uang disimpan sebagai rupiah bulat (`BIGINT UNSIGNED`, tanpa desimal/float).
+   - Tanggal tayang (`publish_date`, `posted_date`) dan masa aktif (`starts_on`, `ends_on`, `expires_on`) bertipe `DATE`.
+   - Enum disimpan sebagai `VARCHAR` dan divalidasi oleh PHP backed enum.
 
-### Struktur & Bahasa
-- **Susun per fitur:** Satu fitur satu folder di `app/Features/<Fitur>` dan `resources/js/features/<fitur>` (`prd.md` bagian 10). Hindari folder `utils` atau `helpers` yang campur aduk.
-- **Bahasa:** Nama kode (class, method, variable, component, hook, type), nama tabel, kolom, dan komentar dalam **bahasa Inggris**. Teks antarmuka dalam **bahasa Indonesia** (sentence case, ramah orang awam).
-- **Peta proyek:** Setiap fitur baru wajib ditambahkan ke `docs/PETA-PROYEK.md` (satu baris: *"kalau mau ubah X, buka file Y"*) dalam bahasa awam.
+---
 
-### Backend (Laravel)
-- Gunakan **PHP backed enum** (`app/Enums/`).
-- Gunakan **Form Request** untuk validasi semua input.
-- Gunakan **Action class** untuk logika yang memiliki aturan bisnis.
-- Gunakan **API Resource** untuk data keluar ke React.
-- **Controller tipis:** tidak ada logika bisnis di controller.
-- **Migration aman:** perubahan skema hanya lewat **migration baru**. Jangan ubah migration yang sudah dijalankan.
-- **Pengujian:** setiap aturan bisnis penting wajib punya **feature test**. Pengujian **isolasi data** antar workspace wajib lulus.
+## Aturan Tampilan (UI/UX)
+1. **Sistem Desain (`design.md`)**:
+   - Gaya: minimalis × glassmorphism × pixel art (aksen hijau mint).
+   - Mendukung tema gelap (`dark`), terang (`light`), dan `system`, serta mode efek visual Penuh (`full`) dan Hemat (`lite`) melalui token CSS (`resources/js/styles/tokens.css`).
+   - **Dilarang menulis nilai hex langsung di komponen.**
+2. **Aturan Kaca (Blur)**:
+   - `backdrop-filter` / kaca hanya dipakai di permukaan tingkat atas (sidebar, kartu utama, modal, slide-over, bilah bawah Android).
+   - Tidak ada kaca di dalam kaca (maksimal 2 lapis bertumpuk), dan **tidak** pada baris tabel, chip, atau input.
+   - Mode Hemat menonaktifkan blur, cahaya, dan animasi maskot.
+3. **Pixel Art**:
+   - Hanya dipanggil melalui komponen `PixelIcon` dan `Mascot` (`resources/js/components/pixel/`) yang membaca aset dari `public/pixel/`.
+   - **Dilarang menggambar pixel art sendiri di kode.** Bila aset belum tersedia, gunakan placeholder melalui komponen yang sama.
+   - Pixel art bukan untuk teks, navigasi, atau tombol (gunakan `lucide-react` untuk ikon UI).
+4. **Responsif & Layar Kecil (Android)**:
+   - Setiap fitur wajib langsung mendukung web desktop dan layar kecil (`< 768px`, tata letak Android: bilah atas, bilah bawah 5 menu, tombol `+` mengambang, kartu menggantikan tabel) sejak dibuat, bukan ditambal belakangan.
+   - Hormati `prefers-reduced-motion`, `prefers-reduced-transparency`, dan kontras minimal WCAG AA (4.5:1).
 
-### Frontend (React + TypeScript)
-- TypeScript `strict`, **tanpa `any`**.
-- Komponen kecil dengan satu tanggung jawab dan props bertipe eksplisit.
-- Tidak ada logika bisnis di komponen React; pindahkan logika data ke **custom hook** di dalam folder fitur.
-- Komponen dasar bersama diletakkan di `resources/js/components/ui` dan komponen domain bersama di `resources/js/components/domain`.
+---
 
-### Kebersihan Kode
-- Tidak ada kode mati, `console.log` tertinggal, atau komentar yang hanya mengulang isi kode. Komentar hanya menjelaskan **"mengapa"** (*why*), bukan **"apa"** (*what*).
+## Aturan Kode & Arsitektur
+1. **Struktur Per Fitur (`prd.md` bagian 10)**:
+   - Backend: `app/Features/<Fitur>/` (Controller, Requests, Actions, Queries, Resources).
+   - Frontend: `resources/js/features/<fitur>/` (pages, components, hooks, types).
+   - Komponen dasar bersama di `resources/js/components/ui/` dan komponen domain bersama di `resources/js/components/domain/`.
+   - Hindari folder `utils` atau `helpers` yang campur aduk.
+2. **Konvensi Bahasa**:
+   - Nama kode, tabel, kolom, dan komentar: **bahasa Inggris**.
+   - Teks antarmuka (label, tombol, toast, pesan galat, keadaan kosong): **bahasa Indonesia** (sentence case, jelas bagi orang awam, galat menyebut cara memperbaiki).
+3. **Standar Backend**:
+   - Gunakan PHP backed enum (`app/Enums/`), Form Request, Action class untuk logika bisnis, API Resource, dan controller yang tipis.
+   - Tidak ada logika bisnis di controller maupun di komponen React.
+4. **Standar Frontend**:
+   - Komponen kecil dengan satu tanggung jawab, props bertipe eksplisit, **tanpa `any`**.
+   - Logika pengambilan dan pengelolaan data diletakkan di custom hook.
+5. **Kebersihan Kode**:
+   - Tidak ada kode mati, `console.log` tertinggal, atau komentar yang sekadar mengulang isi kode. Komentar hanya menjelaskan **"mengapa"**.
+6. **Perubahan Skema Database**:
+   - Perubahan skema hanya boleh lewat migration baru. **Jangan pernah mengubah migration yang sudah dijalankan.**
+7. **Pengujian (Testing)**:
+   - Setiap aturan bisnis penting wajib memiliki feature test.
+   - Pengujian isolasi data antar workspace dan pengujian penebusan token (sekali pakai, konkurensi/penguncian baris, pesan seragam) **wajib ada**.
+8. **Peta Proyek**:
+   - Setiap fitur baru wajib ditambahkan ke `docs/PETA-PROYEK.md` (satu baris: `"kalau mau ubah X, buka file Y"`) dalam bahasa awam.
 
 ---
 
 ## Cara Kerja
-
-1. **Patuhi cakupan:** Kerjakan hanya cakupan prompt yang diberikan. Jangan membangun fitur fase berikutnya (`prd.md` bagian 12).
-2. **Rencana sebelum kode:** Sebelum menulis atau mengubah kode, jelaskan rencana singkat berisi daftar file yang akan dibuat atau diubah.
-3. **Ringkasan setelah selesai:** Setelah selesai, rangkum hasil dan cara memeriksanya.
-4. **Build aset terbaru:** Setiap selesai mengubah kode frontend, jalankan `npm run build` agar `public/build/` selalu sesuai kode terbaru.
-5. **Keputusan di luar dokumen:** Bila ada keputusan teknis yang tidak tercakup di `prd.md`, `database.md`, atau `design.md`, pilih opsi paling sederhana dan catat di bagian **Keputusan** di bawah ini.
-6. **Keamanan migrasi data:** Jangan menghapus atau mengubah data yang sudah ada tanpa migrasi yang bisa diuji di salinan database.
+1. Kerjakan hanya sesuai cakupan prompt yang diberikan.
+2. **Sebelum menulis kode**: jelaskan rencana singkat (daftar file yang akan dibuat atau diubah).
+3. **Setelah selesai**: rangkum hasil pekerjaan dan cara memeriksanya (perintah uji/verifikasi yang dijalankan).
+4. Bila ada keputusan teknis atau perilaku yang tidak tercakup di `prd.md`, `database.md`, atau `design.md`, pilih opsi paling sederhana dan catat di bagian **Keputusan** di bawah ini.
+5. Jangan menghapus atau mengubah data yang sudah ada tanpa migrasi yang telah diuji di salinan database.
 
 ---
 
 ## Keputusan
-
-- **Aturan perpindahan status terpusat (10 Des 2026):** Seluruh aturan transisi status konten ditempatkan di satu Action (`MoveContentToStatus`) agar mudah diubah dan dipakai bersama oleh Papan maupun form edit konten.
-- **Font lokal tanpa CDN (10 Des 2026):** Font `Space Grotesk` (400, 500, 600) dimuat melalui `@fontsource/space-grotesk` dan dibundel Vite agar aplikasi berjalan mandiri tanpa ketergantungan CDN.
-- **Hosting root Hostinger (10 Des 2026):** `index.php` dan `.htaccess` di root proyek menangani rewrite `/build/*` ke `public/build/*` serta memblokir akses web langsung ke `.env` dan direktori internal Laravel.
-- **Pembayaran & Void dalam satu transaksi (10 Des 2026):** `RecordPayment` menyimpan snapshot harga saat dicatat sehingga perubahan harga paket di masa depan tidak memengaruhi riwayat lama; `VoidPayment` menandai void dengan alasan, menghapus periode terkait, dan menghitung ulang `expires_on`.
-- **Pembersihan `workspaces:purge` menjaga arsip pembayaran (10 Des 2026):** Karena `payments.workspace_id` memakai `RESTRICT`, `workspaces:purge` menghapus data operasional dan pengguna secara permanen, lalu hanya melakukan `forceDelete` pada baris `workspaces` bila belum memiliki baris `payments`.
-- **Cache pengaturan sistem (10 Des 2026):** `AppSetting::allCached()` menyimpan pengaturan sistem di cache aplikasi dan otomatis dibersihkan saat admin menyimpan perubahan di `/admin/settings`.
-- **Keamanan impersonate di middleware (10 Des 2026):** `HandleImpersonation` menegakkan timeout 30 menit tidak aktif, menolak semua aksi tulis di mode `read_only`, dan memblokir aksi sensitif (ubah email/sandi, kelola tim, ekspor data, rute admin) di kedua mode.
-
----
-
-## Yang Sengaja Ditunda (Di Luar Lingkup)
-
-- Integrasi *payment gateway* otomatis (pembayaran tetap dicatat manual oleh admin).
-- Impor data JSON untuk workspace multi-pelanggan (ekspor JSON/CSV tersedia untuk Owner; pelanggan baru mengisi data dari awal).
-- Pengiriman pengingat masa aktif melalui email/WhatsApp otomatis (notifikasi berjalan di dalam aplikasi).
-- Integrasi API langsung ke platform media sosial (data report diinput manual).
-- Peran tambahan selain `admin`, `owner`, dan `member` (misalnya peninjau/klien eksternal).
+*(Catat keputusan di luar dokumen di sini dengan format: `- [Tanggal] Topik: keputusan singkat & alasannya.`)*
