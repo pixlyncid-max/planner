@@ -4,24 +4,29 @@ namespace App\Features\Admin\Customers\Actions;
 
 use App\Actions\Users\ProvisionUserDefaults;
 use App\Enums\BillingCycle;
+use App\Enums\EffectsPreference;
 use App\Enums\PlanCode;
 use App\Enums\Role;
 use App\Enums\WorkspaceStatus;
 use App\Features\Admin\Payments\Actions\RecordPayment;
+use App\Features\Workspaces\Actions\CreateWorkspace;
 use App\Models\Plan;
 use App\Models\SubscriptionPeriod;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\ActivityLogger;
+use App\Support\UsernameGenerator;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 class CreateCustomer
 {
     public function __construct(
+        private readonly CreateWorkspace $createWorkspace,
         private readonly ProvisionUserDefaults $provision,
         private readonly RecordPayment $recordPayment,
         private readonly ActivityLogger $activityLogger,
+        private readonly UsernameGenerator $usernameGenerator,
     ) {}
 
     /**
@@ -52,7 +57,7 @@ class CreateCustomer
             $extraMemberPacks = $plan->can_add_members ? max(0, (int) ($data['extra_member_packs'] ?? 0)) : 0;
             $recordInitialPayment = (bool) ($data['record_payment'] ?? false);
 
-            $workspace = Workspace::create([
+            $workspace = $this->createWorkspace->handle([
                 'name' => $data['name'],
                 'plan_id' => $plan->id,
                 'billing_cycle' => $billingCycle,
@@ -63,14 +68,20 @@ class CreateCustomer
                 'created_by' => $admin->id,
             ]);
 
+            $username = isset($data['username']) && trim((string) $data['username']) !== ''
+                ? strtolower(trim((string) $data['username']))
+                : $this->usernameGenerator->fromEmail((string) $data['email']);
+
             $user = User::create([
                 'workspace_id' => $workspace->id,
                 'name' => $data['name'],
+                'username' => $username,
                 'email' => $data['email'],
                 'password' => $data['password'],
                 'role' => Role::Owner,
                 'is_active' => $isActive,
                 'must_change_password' => false,
+                'effects_preference' => EffectsPreference::Full,
                 'email_verified_at' => now(),
             ]);
 

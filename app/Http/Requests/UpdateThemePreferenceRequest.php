@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\EffectsPreference;
 use App\Enums\ThemePreference;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -19,7 +20,8 @@ class UpdateThemePreferenceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'theme_preference' => ['required', Rule::enum(ThemePreference::class)],
+            'theme_preference' => ['sometimes', 'required_without:effects_preference', Rule::enum(ThemePreference::class)],
+            'effects_preference' => ['sometimes', 'required_without:theme_preference', Rule::enum(EffectsPreference::class)],
         ];
     }
 
@@ -29,7 +31,8 @@ class UpdateThemePreferenceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'theme_preference.required' => 'Pilih tema tampilan.',
+            'theme_preference.required_without' => 'Pilih tema tampilan atau mode efek visual.',
+            'effects_preference.required_without' => 'Pilih tema tampilan atau mode efek visual.',
         ];
     }
 }

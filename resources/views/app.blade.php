@@ -1,23 +1,30 @@
 @php
     $themePref = auth()->user()?->theme_preference?->value ?? 'system';
     $initialTheme = $themePref === 'system' ? 'dark' : $themePref;
+    $effectsPref = auth()->user()?->effects_preference?->value ?? 'full';
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme-pref="{{ $themePref }}" data-theme="{{ $initialTheme }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme-pref="{{ $themePref }}" data-theme="{{ $initialTheme }}" data-effects="{{ $effectsPref }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title inertia>{{ config('app.name', 'Content Planner') }}</title>
         <script>
             (function () {
-                var pref = document.documentElement.dataset.themePref || 'system';
-                var stored = null;
+                var d = document.documentElement;
+                var pref = d.dataset.themePref || 'system';
+                var storedTheme = null;
+                var storedEffects = null;
                 try {
-                    stored = window.localStorage.getItem('planner.theme_pref');
+                    storedTheme = window.localStorage.getItem('planner.theme_pref');
+                    storedEffects = window.localStorage.getItem('planner.effects_pref');
                 } catch (e) {}
-                var effectivePref = pref === 'system' && stored ? stored : pref;
+                var effectivePref = pref === 'system' && storedTheme ? storedTheme : pref;
                 var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                document.documentElement.dataset.theme = effectivePref === 'system' ? (dark ? 'dark' : 'light') : effectivePref;
+                d.dataset.theme = effectivePref === 'system' ? (dark ? 'dark' : 'light') : effectivePref;
+                if (storedEffects === 'lite' || window.matchMedia('(prefers-reduced-transparency: reduce)').matches) {
+                    d.dataset.effects = 'lite';
+                }
             })();
         </script>
         @viteReactRefresh

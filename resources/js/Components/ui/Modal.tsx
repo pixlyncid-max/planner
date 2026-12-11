@@ -41,7 +41,7 @@ export function Modal({
                 aria-modal="true"
                 aria-labelledby={titleId}
                 tabIndex={-1}
-                className="relative z-10 w-full max-w-[400px] rounded-[var(--r-lg)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-floating)]"
+                className="glass--strong relative z-10 w-full max-w-[400px] rounded-[var(--r-xl)] p-6"
             >
                 <div className="mb-4 flex items-center justify-between gap-3">
                     <h2

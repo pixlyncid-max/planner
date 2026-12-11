@@ -61,7 +61,7 @@ class AdminAndMultiTenancyTest extends TestCase
         $this->assertSame(BillingCycle::Yearly, $customer->workspace->billing_cycle);
         $this->assertTrue($customer->hasActiveSubscription());
         $this->assertSame(5, Pillar::withoutGlobalScope('workspace')->where('workspace_id', $customer->workspace_id)->count());
-        $this->assertGreaterThan(0, ChecklistTemplate::query()->forUser($customer->id)->count());
+        $this->assertGreaterThan(0, ChecklistTemplate::withoutGlobalScope('workspace')->where('workspace_id', $customer->workspace_id)->count());
 
         // Renew monthly extends subscription
         $previousEnd = $customer->workspace->expires_on->copy();

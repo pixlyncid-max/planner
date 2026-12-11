@@ -198,7 +198,9 @@ class DataImporter
             Account::query()->forUser($userId)->delete();
         }
 
-        ChecklistTemplate::query()->forUser($userId)->delete();
+        if ($workspaceId !== null) {
+            ChecklistTemplate::withoutGlobalScope('workspace')->where('workspace_id', (int) $workspaceId)->delete();
+        }
 
         $accountMap = [];
         foreach ($payload['accounts'] as $row) {
@@ -253,12 +255,29 @@ class DataImporter
         }
 
         foreach ($payload['checklist_templates'] as $row) {
-            ChecklistTemplate::create([
-                'user_id' => $userId,
-                'format' => $row['format'],
-                'label' => $row['label'],
+            $name = (string) ($row['name'] ?? $row['label'] ?? '');
+            if ($name === '') {
+                continue;
+            }
+
+            $tpl = ChecklistTemplate::withoutGlobalScope('workspace')->create([
+                'workspace_id' => (int) $workspaceId,
+                'name' => $name,
+                'description' => $row['description'] ?? null,
+                'content_type' => $row['content_type'] ?? $row['format'] ?? null,
                 'sort_order' => (int) ($row['sort_order'] ?? 0),
             ]);
+
+            foreach (($row['items'] ?? []) as $itemRow) {
+                \App\Models\ChecklistTemplateItem::withoutGlobalScope('workspace')->create([
+                    'workspace_id' => (int) $workspaceId,
+                    'template_id' => $tpl->id,
+                    'title' => (string) ($itemRow['title'] ?? ''),
+                    'start_offset_days' => (int) ($itemRow['start_offset_days'] ?? 0),
+                    'end_offset_days' => (int) ($itemRow['end_offset_days'] ?? 0),
+                    'sort_order' => (int) ($itemRow['sort_order'] ?? 0),
+                ]);
+            }
         }
 
         return [
@@ -372,24 +391,42 @@ class DataImporter
         }
 
         $insertedTemplates = 0;
-        foreach ($payload['checklist_templates'] as $row) {
-            $exists = ChecklistTemplate::query()
-                ->forUser($userId)
-                ->where('format', $row['format'])
-                ->where('label', $row['label'])
-                ->exists();
+        if ($workspaceId !== null) {
+            foreach ($payload['checklist_templates'] as $row) {
+                $name = (string) ($row['name'] ?? $row['label'] ?? '');
+                if ($name === '') {
+                    continue;
+                }
 
-            if ($exists) {
-                continue;
+                $exists = ChecklistTemplate::withoutGlobalScope('workspace')
+                    ->where('workspace_id', (int) $workspaceId)
+                    ->where('name', $name)
+                    ->exists();
+
+                if ($exists) {
+                    continue;
+                }
+
+                $tpl = ChecklistTemplate::withoutGlobalScope('workspace')->create([
+                    'workspace_id' => (int) $workspaceId,
+                    'name' => $name,
+                    'description' => $row['description'] ?? null,
+                    'content_type' => $row['content_type'] ?? $row['format'] ?? null,
+                    'sort_order' => (int) ($row['sort_order'] ?? 0),
+                ]);
+
+                foreach (($row['items'] ?? []) as $itemRow) {
+                    \App\Models\ChecklistTemplateItem::withoutGlobalScope('workspace')->create([
+                        'workspace_id' => (int) $workspaceId,
+                        'template_id' => $tpl->id,
+                        'title' => (string) ($itemRow['title'] ?? ''),
+                        'start_offset_days' => (int) ($itemRow['start_offset_days'] ?? 0),
+                        'end_offset_days' => (int) ($itemRow['end_offset_days'] ?? 0),
+                        'sort_order' => (int) ($itemRow['sort_order'] ?? 0),
+                    ]);
+                }
+                $insertedTemplates++;
             }
-
-            ChecklistTemplate::create([
-                'user_id' => $userId,
-                'format' => $row['format'],
-                'label' => $row['label'],
-                'sort_order' => (int) ($row['sort_order'] ?? 0),
-            ]);
-            $insertedTemplates++;
         }
 
         return [

@@ -30,6 +30,7 @@ class DataExporter
             $pillarsQuery->forWorkspace($workspaceId);
             $contentsQuery->forWorkspace($workspaceId);
             $checklistItemsQuery->whereHas('content', fn ($q) => $q->forWorkspace($workspaceId));
+            $templatesQuery->forWorkspace($workspaceId);
         }
 
         return [
@@ -89,12 +90,22 @@ class DataExporter
                 ])
                 ->all(),
             'checklist_templates' => $templatesQuery
+                ->with('items')
                 ->get()
                 ->map(fn (ChecklistTemplate $template) => [
                     'id' => $template->id,
-                    'format' => $template->format->value,
-                    'label' => $template->label,
+                    'name' => $template->name,
+                    'description' => $template->description,
+                    'content_type' => $template->content_type?->value,
+                    'format' => $template->content_type?->value,
+                    'label' => $template->name,
                     'sort_order' => $template->sort_order,
+                    'items' => $template->items->map(fn ($item) => [
+                        'title' => $item->title,
+                        'start_offset_days' => $item->start_offset_days,
+                        'end_offset_days' => $item->end_offset_days,
+                        'sort_order' => $item->sort_order,
+                    ])->all(),
                 ])
                 ->all(),
         ];

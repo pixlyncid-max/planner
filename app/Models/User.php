@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\EffectsPreference;
 use App\Enums\Role;
 use App\Enums\ThemePreference;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -25,12 +27,14 @@ class User extends Authenticatable
     protected $fillable = [
         'workspace_id',
         'name',
+        'username',
         'email',
         'password',
         'role',
         'is_active',
         'must_change_password',
         'theme_preference',
+        'effects_preference',
         'last_login_at',
     ];
 
@@ -58,8 +62,21 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'must_change_password' => 'boolean',
             'theme_preference' => ThemePreference::class,
+            'effects_preference' => EffectsPreference::class,
             'last_login_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Normalize username to lowercase so uniqueness is enforced case-insensitively across drivers.
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function username(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value): ?string => $value !== null ? mb_strtolower(trim($value)) : null,
+        );
     }
 
     public function isAdmin(): bool

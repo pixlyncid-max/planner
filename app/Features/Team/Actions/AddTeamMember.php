@@ -2,12 +2,14 @@
 
 namespace App\Features\Team\Actions;
 
+use App\Enums\EffectsPreference;
 use App\Enums\Role;
 use App\Enums\ThemePreference;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\ActivityLogger;
 use App\Support\PlanLimits;
+use App\Support\UsernameGenerator;
 use Illuminate\Validation\ValidationException;
 
 class AddTeamMember
@@ -15,6 +17,7 @@ class AddTeamMember
     public function __construct(
         private readonly PlanLimits $planLimits,
         private readonly ActivityLogger $logger,
+        private readonly UsernameGenerator $usernameGenerator,
     ) {}
 
     /**
@@ -31,12 +34,14 @@ class AddTeamMember
         $member = User::create([
             'workspace_id' => $workspace->id,
             'name' => $attributes['name'],
+            'username' => $this->usernameGenerator->fromEmail($attributes['email']),
             'email' => $attributes['email'],
             'password' => $attributes['password'],
             'role' => Role::Member,
             'is_active' => true,
             'must_change_password' => true,
             'theme_preference' => ThemePreference::System,
+            'effects_preference' => EffectsPreference::Full,
             'email_verified_at' => now(),
         ]);
 

@@ -4,32 +4,39 @@ namespace App\Actions\Contents;
 
 use App\Models\ChecklistItem;
 use App\Models\ChecklistTemplate;
+use App\Models\ChecklistTemplateItem;
 use App\Models\Content;
 
 class ApplyChecklistTemplate
 {
     public function handle(Content $content): void
     {
-        $ownerUserId = $content->user_id ?? $content->created_by;
-        if ($ownerUserId === null) {
+        if ($content->workspace_id === null) {
             return;
         }
 
-        $templates = ChecklistTemplate::query()
-            ->where('user_id', $ownerUserId)
-            ->where('format', $content->format)
+        $contentType = $content->content_type?->value ?? $content->format?->value ?? $content->format;
+        if ($contentType === null) {
+            return;
+        }
+
+        $template = ChecklistTemplate::withoutGlobalScope('workspace')
+            ->where('workspace_id', $content->workspace_id)
+            ->where('content_type', $contentType)
+            ->whereNull('archived_at')
+            ->with('items')
             ->orderBy('sort_order')
-            ->get(['label', 'sort_order']);
+            ->first();
 
-        if ($templates->isEmpty()) {
+        if ($template === null || $template->items->isEmpty()) {
             return;
         }
 
-        $rows = $templates->map(fn (ChecklistTemplate $template) => [
+        $rows = $template->items->map(fn (ChecklistTemplateItem $item) => [
             'content_id' => $content->id,
-            'label' => $template->label,
+            'label' => $item->title,
             'is_done' => false,
-            'sort_order' => $template->sort_order,
+            'sort_order' => $item->sort_order,
         ])->all();
 
         ChecklistItem::query()->insert($rows);

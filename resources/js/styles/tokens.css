@@ -9,18 +9,19 @@
     --sp-8: 32px;
     --sp-10: 40px;
 
-    /* Radii */
+    /* Radii (design.md section 5) */
     --r-xs: 4px;
     --r-sm: 6px;
     --r-md: 8px;
     --r-lg: 12px;
+    --r-xl: 16px;
 
     /* Motion */
     --dur-fast: 120ms;
     --dur: 180ms;
     --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
-    /* Account & pillar preset palette */
+    /* Account & pillar preset palette (design.md 2.5) */
     --palette-orange: #e8883a;
     --palette-purple: #9b6ee8;
     --palette-blue: #4a86f0;
@@ -35,55 +36,72 @@
 :root[data-theme='dark'] {
     color-scheme: dark;
 
-    /* Base surfaces & borders */
-    --bg: #1f1f1e;
-    --sidebar: #191918;
-    --surface: #262625;
-    --surface-hover: #2d2d2c;
-    --surface-active: #343433;
-    --border: #323231;
-    --border-strong: #454543;
+    /* Base surfaces & background (design.md 2.2) */
+    --bg: #07140f;
+    --glow-a: rgba(46, 230, 140, 0.10);
+    --glow-b: rgba(46, 230, 140, 0.07);
+    --grid-line: rgba(120, 255, 190, 0.05);
 
-    /* Typography colors */
-    --text: #ececea;
-    --text-muted: #8f8f8c;
-    --text-faint: #6b6b69;
+    /* Glass surfaces */
+    --glass: rgba(18, 38, 30, 0.55);
+    --glass-strong: rgba(22, 46, 36, 0.78);
+    --glass-border: rgba(120, 255, 190, 0.14);
+    --glass-highlight: rgba(255, 255, 255, 0.06);
+    --shadow-glass: 0 8px 32px rgba(0, 0, 0, 0.35);
+
+    /* Solid & interactive surfaces */
+    --sidebar: #0b1c15;
+    --surface: #0f2219;
+    --surface-hover: #153024;
+    --surface-active: #1b3b2c;
+    --border: rgba(120, 255, 190, 0.14);
+    --border-strong: rgba(120, 255, 190, 0.30);
+
+    /* Typography */
+    --text: #e8f5ee;
+    --text-muted: #93b5a3;
+    --text-faint: #648474;
 
     /* Semantic accents */
-    --accent: #6f9bff;
-    --accent-text: #0f1a33;
-    --danger: #e5605a;
-    --success: #3fa56a;
-    --warning: #d9b13b;
-    --scrim: rgba(0, 0, 0, 0.55);
-
-    /* Elevation */
-    --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.45);
+    --accent: #3ee58f;
+    --accent-text: #04210f;
+    --accent-glow: rgba(62, 229, 143, 0.35);
+    --danger: #ff6b6b;
+    --success: #3ee58f;
+    --warning: #f5c542;
+    --scrim: rgba(2, 10, 6, 0.62);
+    --shadow-float: 0 8px 32px rgba(0, 0, 0, 0.45);
     --shadow-floating: var(--shadow-float);
 
     /* Chip mixing */
     --chip-mix: white;
     --chip-mix-pct: 28%;
 
-    /* Status colors */
-    --status-idea: #8c8c88;
-    --status-idea-fg: #a3a39f;
-    --status-production: #e8883a;
-    --status-production-fg: #f0a05c;
-    --status-review: #9b6ee8;
-    --status-review-fg: #b79af0;
-    --status-scheduled: #4a86f0;
-    --status-scheduled-fg: #7aa5f5;
-    --status-published: #3fa56a;
-    --status-published-fg: #5fc088;
+    /* Content status colors (design.md 2.4) */
+    --status-idea: #f5c542;
+    --status-idea-fg: #f8d36e;
+    --status-production: #ff9f43;
+    --status-production-fg: #ffb46a;
+    --status-review: #4cc9f0;
+    --status-review-fg: #7bd8f5;
+    --status-scheduled: #b794f6;
+    --status-scheduled-fg: #cbb0f8;
+    --status-published: #ff7a59;
+    --status-published-fg: #ff9a80;
 
-    /* Chart colors */
-    --chart-1: #6f9bff;
-    --chart-2: #e8883a;
-    --chart-3: #3fa56a;
-    --chart-4: #9b6ee8;
-    --chart-5: #e56ba0;
-    --chart-6: #2fb5a8;
+    /* Task status dots */
+    --task-not-started: #93b5a3;
+    --task-in-progress: #4cc9f0;
+    --task-on-hold: #ff9f43;
+    --task-done: var(--accent);
+
+    /* Chart colors (design.md 2.5) */
+    --chart-1: var(--accent);
+    --chart-2: #4cc9f0;
+    --chart-3: #ff9f43;
+    --chart-4: #b794f6;
+    --chart-5: #f5c542;
+    --chart-6: #ff7a59;
     --chart-grid: var(--border);
     --chart-axis: var(--text-muted);
 }
@@ -91,97 +109,155 @@
 :root[data-theme='light'] {
     color-scheme: light;
 
-    /* Base surfaces & borders */
-    --bg: #fbfaf8;
-    --sidebar: #f3f2ee;
-    --surface: #ffffff;
-    --surface-hover: #f1f0ec;
-    --surface-active: #e8e6e0;
-    --border: #e4e2dc;
-    --border-strong: #cfccc4;
+    /* Base surfaces & background (design.md 2.2) */
+    --bg: #eef7f2;
+    --glow-a: rgba(30, 170, 100, 0.12);
+    --glow-b: rgba(30, 170, 100, 0.08);
+    --grid-line: rgba(10, 90, 50, 0.05);
 
-    /* Typography colors */
-    --text: #1c1c1b;
-    --text-muted: #6b6a66;
-    --text-faint: #9a9893;
+    /* Glass surfaces */
+    --glass: rgba(255, 255, 255, 0.62);
+    --glass-strong: rgba(255, 255, 255, 0.82);
+    --glass-border: rgba(15, 120, 70, 0.16);
+    --glass-highlight: rgba(255, 255, 255, 0.7);
+    --shadow-glass: 0 8px 32px rgba(10, 70, 40, 0.12);
+
+    /* Solid & interactive surfaces */
+    --sidebar: #e4f2eb;
+    --surface: #ffffff;
+    --surface-hover: #e6f3ec;
+    --surface-active: #d6eadf;
+    --border: rgba(15, 120, 70, 0.16);
+    --border-strong: rgba(15, 120, 70, 0.32);
+
+    /* Typography */
+    --text: #0d2418;
+    --text-muted: #4b6b5b;
+    --text-faint: #7f9a8c;
 
     /* Semantic accents */
-    --accent: #3b6fe0;
+    --accent: #0b7d43;
     --accent-text: #ffffff;
+    --accent-glow: rgba(11, 125, 67, 0.25);
     --danger: #c9372f;
-    --success: #2c8a55;
-    --warning: #b37b12;
-    --scrim: rgba(0, 0, 0, 0.35);
-
-    /* Elevation */
-    --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.14);
+    --success: #0b7d43;
+    --warning: #b45a00;
+    --scrim: rgba(8, 30, 18, 0.38);
+    --shadow-float: 0 8px 28px rgba(10, 70, 40, 0.14);
     --shadow-floating: var(--shadow-float);
 
     /* Chip mixing */
     --chip-mix: black;
     --chip-mix-pct: 34%;
 
-    /* Status colors */
-    --status-idea: #8c8c88;
-    --status-idea-fg: #6b6b67;
-    --status-production: #e8883a;
-    --status-production-fg: #b4580f;
-    --status-review: #9b6ee8;
-    --status-review-fg: #7342c9;
-    --status-scheduled: #4a86f0;
-    --status-scheduled-fg: #2a62c9;
-    --status-published: #3fa56a;
-    --status-published-fg: #22794a;
+    /* Content status colors (design.md 2.4) */
+    --status-idea: #f5c542;
+    --status-idea-fg: #8a6a00;
+    --status-production: #ff9f43;
+    --status-production-fg: #b45a00;
+    --status-review: #4cc9f0;
+    --status-review-fg: #0a6f95;
+    --status-scheduled: #b794f6;
+    --status-scheduled-fg: #6b3fc9;
+    --status-published: #ff7a59;
+    --status-published-fg: #c4432a;
 
-    /* Chart colors */
-    --chart-1: #3b6fe0;
-    --chart-2: #c76a1c;
-    --chart-3: #2c8a55;
-    --chart-4: #7a4bd1;
-    --chart-5: #c24a82;
-    --chart-6: #1f8f85;
+    /* Task status dots */
+    --task-not-started: #4b6b5b;
+    --task-in-progress: #0a6f95;
+    --task-on-hold: #b45a00;
+    --task-done: var(--accent);
+
+    /* Chart colors (design.md 2.5 - darker variants for light theme contrast) */
+    --chart-1: var(--accent);
+    --chart-2: #0a6f95;
+    --chart-3: #b45a00;
+    --chart-4: #6b3fc9;
+    --chart-5: #8a6a00;
+    --chart-6: #c4432a;
     --chart-grid: var(--border);
     --chart-axis: var(--text-muted);
 }
 
+/* Page background with radial glow & subtle 40px grid (design.md 2.3) */
+body {
+    background:
+        radial-gradient(900px 500px at 8% -10%, var(--glow-a), transparent 60%),
+        radial-gradient(700px 500px at 100% 100%, var(--glow-b), transparent 60%),
+        var(--bg);
+    background-attachment: fixed;
+    min-height: 100vh;
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(ellipse at center, #000 30%, transparent 80%);
+    -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 80%);
+}
+
+#app {
+    position: relative;
+    z-index: 1;
+}
+
+/* Top-level glass surfaces (design.md 3.1) */
+.glass {
+    background: var(--glass);
+    backdrop-filter: blur(16px) saturate(120%);
+    -webkit-backdrop-filter: blur(16px) saturate(120%);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-glass);
+    border-radius: var(--r-lg);
+}
+
+.glass--strong {
+    background: var(--glass-strong);
+    backdrop-filter: blur(20px) saturate(125%);
+    -webkit-backdrop-filter: blur(20px) saturate(125%);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-glass);
+}
+
+/* Active / selected glowing mint border (design.md 3.2) */
+.is-selected {
+    border: 1.5px solid var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 0 18px var(--accent-glow);
+}
+
+/* Chip formula (design.md 2.5) */
 .chip {
-    background: color-mix(in srgb, var(--c) 14%, transparent);
+    background: color-mix(in srgb, var(--c) 16%, transparent);
     color: color-mix(in srgb, var(--c) calc(100% - var(--chip-mix-pct)), var(--chip-mix));
 }
 
+/* Tabular numbers */
 .tabular-nums {
     font-variant-numeric: tabular-nums;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        animation-duration: 1ms !important;
-        transition-duration: 1ms !important;
+/* Pixel art crisp rendering */
+.pixel-art {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+
+@keyframes mascotFloat {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-2px);
     }
 }
 
-::selection {
-    background: color-mix(in srgb, var(--accent) 30%, transparent);
-}
-
-:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-}
-
-* {
-    scrollbar-width: thin;
-    scrollbar-color: var(--border-strong) transparent;
-}
-
-input:-webkit-autofill,
-input:-webkit-autofill:hover,
-input:-webkit-autofill:focus,
-textarea:-webkit-autofill,
-select:-webkit-autofill {
-    -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
-    -webkit-text-fill-color: var(--text);
-    caret-color: var(--text);
+.mascot--animated {
+    animation: mascotFloat 600ms steps(2, end) infinite;
 }

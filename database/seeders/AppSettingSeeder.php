@@ -16,6 +16,9 @@ class AppSettingSeeder extends Seeder
             'contact_whatsapp' => '',
             'contact_email' => '',
             'deletion_purge_days' => '30',
+            'registration_enabled' => '1',
+            'token_max_attempts' => '5',
+            'token_attempt_window_minutes' => '10',
         ];
 
         foreach ($defaults as $key => $value) {

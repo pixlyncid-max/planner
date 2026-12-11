@@ -44,6 +44,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
     Route::post('/impersonate/stop', [ImpersonationController::class, 'stop'])->name('impersonate.stop');
     Route::patch('/tema', [ThemePreferenceController::class, 'update'])->name('theme.update');
+    Route::patch('/efek', [ThemePreferenceController::class, 'update'])->name('effects.update');
     Route::get('/ganti-sandi', [ProfileController::class, 'editForcedPassword'])->name('password.force.edit');
     Route::post('/ganti-sandi', [ProfileController::class, 'updateForcedPassword'])->name('password.force.update');
 

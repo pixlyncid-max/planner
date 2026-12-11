@@ -1,6 +1,7 @@
 import type { SidebarAccount } from './domain';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
+export type EffectsPreference = 'full' | 'lite';
 
 export interface AuthUser {
     id: number;
@@ -8,6 +9,7 @@ export interface AuthUser {
     email: string;
     role: 'admin' | 'owner' | 'member' | 'user';
     themePreference?: ThemePreference;
+    effectsPreference?: EffectsPreference;
 }
 
 export interface SubscriptionStatus {

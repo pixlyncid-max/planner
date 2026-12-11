@@ -2,9 +2,11 @@
 
 namespace Database\Seeders;
 
+use App\Enums\EffectsPreference;
 use App\Enums\Role;
 use App\Enums\ThemePreference;
 use App\Models\User;
+use App\Support\UsernameGenerator;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
@@ -27,11 +29,13 @@ class AdminUserSeeder extends Seeder
             [
                 'workspace_id' => null,
                 'name' => 'Admin',
+                'username' => app(UsernameGenerator::class)->fromEmail((string) $email),
                 'password' => $password,
                 'role' => Role::Admin,
                 'is_active' => true,
                 'must_change_password' => false,
                 'theme_preference' => ThemePreference::Dark,
+                'effects_preference' => EffectsPreference::Full,
                 'email_verified_at' => now(),
             ],
         );

@@ -16,12 +16,14 @@ class MigrateLegacyData extends Command
         $stats = $migrator->run();
 
         $this->info(sprintf(
-            'Migrasi selesai: %d workspace, %d periode langganan, %d akun, %d pilar, %d konten diperbarui.',
+            'Migrasi selesai: %d workspace, %d periode langganan, %d akun, %d pilar, %d konten, %d username, %d workspace template diperbarui.',
             $stats['workspaces_created'],
             $stats['periods_created'],
             $stats['accounts_updated'],
             $stats['pillars_updated'],
             $stats['contents_updated'],
+            $stats['usernames_updated'],
+            $stats['templates_seeded'],
         ));
 
         return self::SUCCESS;

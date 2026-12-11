@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Enums\ContentFormat;
 use App\Enums\ContentStatus;
+use App\Enums\ContentType;
 use App\Models\Account;
 use App\Models\ChecklistItem;
 use App\Models\ChecklistTemplate;
+use App\Models\ChecklistTemplateItem;
 use App\Models\Content;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -28,10 +30,26 @@ class ChecklistTest extends TestCase
 
     public function test_creating_content_copies_checklist_templates_for_its_format(): void
     {
-        $account = Account::factory()->create(['user_id' => $this->user->id]);
-        ChecklistTemplate::create(['user_id' => $this->user->id, 'format' => ContentFormat::Reels, 'label' => 'Tentukan hook', 'sort_order' => 1]);
-        ChecklistTemplate::create(['user_id' => $this->user->id, 'format' => ContentFormat::Reels, 'label' => 'Rekam video', 'sort_order' => 2]);
-        ChecklistTemplate::create(['user_id' => $this->user->id, 'format' => ContentFormat::Carousel, 'label' => 'Desain slide', 'sort_order' => 1]);
+        $account = Account::factory()->create([
+            'workspace_id' => $this->user->workspace_id,
+            'user_id' => $this->user->id,
+        ]);
+        $reelsTemplate = ChecklistTemplate::create([
+            'workspace_id' => $this->user->workspace_id,
+            'name' => 'Reels',
+            'content_type' => ContentType::Reels,
+            'sort_order' => 1,
+        ]);
+        ChecklistTemplateItem::create(['workspace_id' => $this->user->workspace_id, 'template_id' => $reelsTemplate->id, 'title' => 'Tentukan hook', 'start_offset_days' => -3, 'end_offset_days' => -2, 'sort_order' => 1]);
+        ChecklistTemplateItem::create(['workspace_id' => $this->user->workspace_id, 'template_id' => $reelsTemplate->id, 'title' => 'Rekam video', 'start_offset_days' => -2, 'end_offset_days' => -1, 'sort_order' => 2]);
+
+        $carouselTemplate = ChecklistTemplate::create([
+            'workspace_id' => $this->user->workspace_id,
+            'name' => 'Carousel',
+            'content_type' => ContentType::Carousel,
+            'sort_order' => 2,
+        ]);
+        ChecklistTemplateItem::create(['workspace_id' => $this->user->workspace_id, 'template_id' => $carouselTemplate->id, 'title' => 'Desain slide', 'start_offset_days' => -3, 'end_offset_days' => -1, 'sort_order' => 1]);
 
         $this->actingAs($this->user)->post('/contents', [
             'title' => 'Reels kopi pagi',
@@ -49,15 +67,25 @@ class ChecklistTest extends TestCase
 
     public function test_changing_format_does_not_modify_existing_checklist(): void
     {
-        $account = Account::factory()->create(['user_id' => $this->user->id]);
+        $account = Account::factory()->create([
+            'workspace_id' => $this->user->workspace_id,
+            'user_id' => $this->user->id,
+        ]);
         $content = Content::factory()->create([
+            'workspace_id' => $this->user->workspace_id,
             'user_id' => $this->user->id,
             'account_id' => $account->id,
             'format' => ContentFormat::Reels,
             'status' => ContentStatus::Idea,
         ]);
         ChecklistItem::factory()->create(['content_id' => $content->id, 'label' => 'Item lama']);
-        ChecklistTemplate::create(['user_id' => $this->user->id, 'format' => ContentFormat::Carousel, 'label' => 'Template baru', 'sort_order' => 1]);
+        $carouselTemplate = ChecklistTemplate::create([
+            'workspace_id' => $this->user->workspace_id,
+            'name' => 'Carousel',
+            'content_type' => ContentType::Carousel,
+            'sort_order' => 1,
+        ]);
+        ChecklistTemplateItem::create(['workspace_id' => $this->user->workspace_id, 'template_id' => $carouselTemplate->id, 'title' => 'Template baru', 'start_offset_days' => -2, 'end_offset_days' => -1, 'sort_order' => 1]);
 
         $this->actingAs($this->user)->put("/contents/{$content->id}", [
             'title' => $content->title,
@@ -131,16 +159,16 @@ class ChecklistTest extends TestCase
     public function test_checklist_templates_can_be_managed_on_settings(): void
     {
         $this->actingAs($this->user)
-            ->post('/checklist-templates', ['format' => ContentFormat::Feed->value, 'label' => 'Siapkan foto'])
+            ->post('/checklist-templates', ['content_type' => ContentType::Feed->value, 'name' => 'Template Feed'])
             ->assertRedirect();
 
-        $template = ChecklistTemplate::query()->where('label', 'Siapkan foto')->firstOrFail();
+        $template = ChecklistTemplate::query()->where('name', 'Template Feed')->firstOrFail();
 
         $this->actingAs($this->user)
-            ->patch("/checklist-templates/{$template->id}", ['label' => 'Siapkan foto produk'])
+            ->patch("/checklist-templates/{$template->id}", ['name' => 'Template Feed Produk'])
             ->assertRedirect();
 
-        $this->assertDatabaseHas('checklist_templates', ['id' => $template->id, 'label' => 'Siapkan foto produk']);
+        $this->assertDatabaseHas('checklist_templates', ['id' => $template->id, 'name' => 'Template Feed Produk']);
 
         $this->actingAs($this->user)
             ->get('/pengaturan')

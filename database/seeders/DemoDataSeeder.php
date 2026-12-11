@@ -7,8 +7,10 @@ use App\Enums\BillingCycle;
 use App\Enums\ContentFormat;
 use App\Enums\ContentStatus;
 use App\Enums\ContentType;
+use App\Enums\EffectsPreference;
 use App\Enums\PlanCode;
 use App\Enums\Platform;
+use App\Enums\RegistrationTokenStatus;
 use App\Enums\Role;
 use App\Enums\TaskStatus;
 use App\Enums\ThemePreference;
@@ -17,6 +19,7 @@ use App\Models\Account;
 use App\Models\Content;
 use App\Models\Pillar;
 use App\Models\Plan;
+use App\Models\RegistrationToken;
 use App\Models\Report;
 use App\Models\SubscriptionPeriod;
 use App\Models\Task;
@@ -47,12 +50,14 @@ class DemoDataSeeder extends Seeder
             $owner = User::create([
                 'workspace_id' => $workspace->id,
                 'name' => 'Demo Owner',
+                'username' => 'demo.owner',
                 'email' => 'demo@planner.local',
                 'password' => Hash::make('password'),
                 'role' => Role::Owner,
                 'is_active' => true,
                 'must_change_password' => false,
                 'theme_preference' => ThemePreference::Dark,
+                'effects_preference' => EffectsPreference::Full,
                 'email_verified_at' => now(),
             ]);
 
@@ -74,11 +79,13 @@ class DemoDataSeeder extends Seeder
             [
                 'workspace_id' => $workspace->id,
                 'name' => 'Demo Member',
+                'username' => 'demo.member',
                 'password' => Hash::make('password'),
                 'role' => Role::Member,
                 'is_active' => true,
                 'must_change_password' => false,
                 'theme_preference' => ThemePreference::Dark,
+                'effects_preference' => EffectsPreference::Full,
                 'email_verified_at' => now(),
             ],
         );
@@ -181,6 +188,63 @@ class DemoDataSeeder extends Seeder
                 'sort_order' => 1,
                 'created_by' => $owner->id,
             ]);
+        }
+
+        // Sample registration tokens for local development (Available, Redeemed, Revoked, Expired)
+        $starterPlan = Plan::query()->where('code', PlanCode::Starter->value)->first() ?? $proPlan;
+        $sampleTokens = [
+            [
+                'code' => 'CP-7K2M-9QXF-4T8H',
+                'plan_id' => $proPlan->id,
+                'billing_cycle' => BillingCycle::Monthly,
+                'quantity' => 1,
+                'months' => 1,
+                'label' => 'Contoh Tersedia (Pro Bulanan)',
+                'valid_until' => now()->addDays(30)->toDateString(),
+                'status' => RegistrationTokenStatus::Available,
+            ],
+            [
+                'code' => 'CP-3NQD-8WJA-2VRC',
+                'plan_id' => $starterPlan->id,
+                'billing_cycle' => BillingCycle::Yearly,
+                'quantity' => 1,
+                'months' => 12,
+                'label' => 'Contoh Terpakai (Demo Owner)',
+                'valid_until' => null,
+                'status' => RegistrationTokenStatus::Redeemed,
+                'redeemed_at' => now()->subDays(2),
+                'redeemed_by' => $owner->id,
+                'workspace_id' => $workspace->id,
+            ],
+            [
+                'code' => 'CP-5HPZ-6YBM-8KXE',
+                'plan_id' => $starterPlan->id,
+                'billing_cycle' => BillingCycle::Monthly,
+                'quantity' => 1,
+                'months' => 1,
+                'label' => 'Contoh Dicabut',
+                'valid_until' => now()->addDays(14)->toDateString(),
+                'status' => RegistrationTokenStatus::Revoked,
+                'revoked_at' => now()->subDay(),
+                'revoke_reason' => 'Salah buat paket',
+            ],
+            [
+                'code' => 'CP-9VTR-4MNC-7WJD',
+                'plan_id' => $proPlan->id,
+                'billing_cycle' => BillingCycle::Yearly,
+                'quantity' => 1,
+                'months' => 12,
+                'label' => 'Contoh Kedaluwarsa',
+                'valid_until' => now()->subDays(3)->toDateString(),
+                'status' => RegistrationTokenStatus::Available,
+            ],
+        ];
+
+        foreach ($sampleTokens as $tokenData) {
+            RegistrationToken::firstOrCreate(
+                ['code' => $tokenData['code']],
+                $tokenData,
+            );
         }
     }
 }

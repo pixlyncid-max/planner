@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\EffectsPreference;
 use App\Enums\Role;
 use App\Enums\ThemePreference;
 use App\Models\User;
@@ -30,6 +31,7 @@ class UserFactory extends Factory
         return [
             'workspace_id' => Workspace::factory(),
             'name' => fake()->name(),
+            'username' => fake()->unique()->regexify('[a-z]{5,10}[0-9]{2,4}'),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
@@ -37,6 +39,7 @@ class UserFactory extends Factory
             'is_active' => true,
             'must_change_password' => false,
             'theme_preference' => ThemePreference::Dark,
+            'effects_preference' => EffectsPreference::Full,
             'last_login_at' => null,
             'remember_token' => Str::random(10),
         ];

@@ -27,6 +27,7 @@ class Payment extends Model
         'member_amount',
         'discount_amount',
         'coupon_id',
+        'registration_token_id',
         'total_amount',
         'is_complimentary',
         'method',
@@ -57,6 +58,14 @@ class Payment extends Model
             'status' => PaymentStatus::class,
             'voided_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @return BelongsTo<RegistrationToken, $this>
+     */
+    public function registrationToken(): BelongsTo
+    {
+        return $this->belongsTo(RegistrationToken::class);
     }
 
     /**

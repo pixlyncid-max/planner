@@ -2,52 +2,52 @@
 
 namespace App\Models;
 
-use App\Enums\ContentFormat;
+use App\Enums\ContentType;
+use App\Models\Concerns\BelongsToWorkspace;
 use Database\Factories\ChecklistTemplateFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ChecklistTemplate extends Model
 {
     /** @use HasFactory<ChecklistTemplateFactory> */
-    use HasFactory;
-
-    public $timestamps = false;
+    use BelongsToWorkspace, HasFactory;
 
     protected $fillable = [
-        'user_id',
-        'format',
-        'label',
+        'workspace_id',
+        'name',
+        'description',
+        'content_type',
         'sort_order',
+        'archived_at',
     ];
 
-    /**
-     * @return BelongsTo<User, $this>
-     */
-    public function user(): BelongsTo
+    protected function casts(): array
     {
-        return $this->belongsTo(User::class);
+        return [
+            'content_type' => ContentType::class,
+            'sort_order' => 'integer',
+            'archived_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * @return HasMany<ChecklistTemplateItem, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(ChecklistTemplateItem::class, 'template_id')
+            ->orderBy('sort_order');
     }
 
     /**
      * @param  Builder<ChecklistTemplate>  $query
      * @return Builder<ChecklistTemplate>
      */
-    public function scopeForUser(Builder $query, int $userId): Builder
+    public function scopeActive(Builder $query): Builder
     {
-        return $query->where('user_id', $userId);
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    protected function casts(): array
-    {
-        return [
-            'format' => ContentFormat::class,
-            'sort_order' => 'integer',
-        ];
+        return $query->whereNull('archived_at');
     }
 }

@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ContentType;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateChecklistTemplateRequest extends FormRequest
 {
@@ -12,12 +14,16 @@ class UpdateChecklistTemplateRequest extends FormRequest
     }
 
     /**
-     * @return array<string, list<string>>
+     * @return array<string, list<mixed>>
      */
     public function rules(): array
     {
         return [
-            'label' => ['required', 'string', 'max:160'],
+            'name' => ['required_without:label', 'string', 'max:80'],
+            'label' => ['nullable', 'string', 'max:80'],
+            'description' => ['nullable', 'string', 'max:255'],
+            'content_type' => ['nullable', Rule::enum(ContentType::class)],
+            'format' => ['nullable', Rule::enum(ContentType::class)],
         ];
     }
 
@@ -27,8 +33,8 @@ class UpdateChecklistTemplateRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'label.required' => 'Masukkan teks langkah template.',
-            'label.max' => 'Teks langkah maksimal 160 karakter.',
+            'name.required_without' => 'Masukkan nama template.',
+            'name.max' => 'Nama template maksimal 80 karakter.',
         ];
     }
 }

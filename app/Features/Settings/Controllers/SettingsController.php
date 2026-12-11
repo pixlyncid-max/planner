@@ -53,14 +53,17 @@ class SettingsController extends Controller
             ->values();
 
         $templates = ChecklistTemplate::query()
-            ->forUser($user->id)
+            ->active()
+            ->withCount('items')
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()
             ->map(fn (ChecklistTemplate $template) => [
                 'id' => $template->id,
-                'format' => $template->format->value,
-                'label' => $template->label,
+                'name' => $template->name,
+                'format' => $template->content_type?->value,
+                'label' => $template->name,
+                'itemsCount' => (int) ($template->items_count ?? 0),
                 'sortOrder' => $template->sort_order,
             ])
             ->values();

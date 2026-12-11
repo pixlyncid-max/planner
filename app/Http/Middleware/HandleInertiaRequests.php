@@ -58,6 +58,7 @@ class HandleInertiaRequests extends Middleware
                     'email' => $user->email,
                     'role' => $user->role->value,
                     'themePreference' => $user->theme_preference?->value ?? 'system',
+                    'effectsPreference' => $user->effects_preference?->value ?? 'full',
                 ] : null,
             ],
             'impersonation' => fn () => $request->session()->has('impersonation') && $user

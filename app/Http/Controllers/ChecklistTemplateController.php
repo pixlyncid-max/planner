@@ -13,17 +13,15 @@ class ChecklistTemplateController extends Controller
 {
     public function store(StoreChecklistTemplateRequest $request): RedirectResponse
     {
+        $this->authorize('create', ChecklistTemplate::class);
+
         $validated = $request->validated();
-        $userId = $request->user()->id;
-        $nextOrder = ((int) ChecklistTemplate::query()
-            ->forUser($userId)
-            ->where('format', $validated['format'])
-            ->max('sort_order')) + 1;
+        $nextOrder = ((int) ChecklistTemplate::query()->max('sort_order')) + 1;
 
         ChecklistTemplate::create([
-            'user_id' => $userId,
-            'format' => $validated['format'],
-            'label' => $validated['label'],
+            'name' => $validated['name'] ?? $validated['label'],
+            'description' => $validated['description'] ?? null,
+            'content_type' => $validated['content_type'] ?? $validated['format'] ?? null,
             'sort_order' => $nextOrder,
         ]);
 
@@ -34,16 +32,21 @@ class ChecklistTemplateController extends Controller
         UpdateChecklistTemplateRequest $request,
         ChecklistTemplate $checklistTemplate,
     ): RedirectResponse {
-        abort_if($checklistTemplate->user_id !== $request->user()->id, 403);
+        $this->authorize('update', $checklistTemplate);
 
-        $checklistTemplate->update($request->validated());
+        $validated = $request->validated();
+        $checklistTemplate->update(array_filter([
+            'name' => $validated['name'] ?? $validated['label'] ?? null,
+            'description' => $validated['description'] ?? null,
+            'content_type' => $validated['content_type'] ?? $validated['format'] ?? null,
+        ], fn ($v) => $v !== null));
 
         return back()->with('success', 'Template diperbarui');
     }
 
     public function destroy(ChecklistTemplate $checklistTemplate): RedirectResponse
     {
-        abort_if($checklistTemplate->user_id !== request()->user()->id, 403);
+        $this->authorize('delete', $checklistTemplate);
 
         $checklistTemplate->delete();
 
@@ -52,14 +55,13 @@ class ChecklistTemplateController extends Controller
 
     public function reorder(ReorderChecklistTemplatesRequest $request): RedirectResponse
     {
-        $validated = $request->validated();
-        $userId = $request->user()->id;
+        $this->authorize('create', ChecklistTemplate::class);
 
-        DB::transaction(function () use ($validated, $userId): void {
+        $validated = $request->validated();
+
+        DB::transaction(function () use ($validated): void {
             foreach ($validated['ids'] as $index => $id) {
                 ChecklistTemplate::query()
-                    ->forUser($userId)
-                    ->where('format', $validated['format'])
                     ->whereKey($id)
                     ->update(['sort_order' => $index + 1]);
             }

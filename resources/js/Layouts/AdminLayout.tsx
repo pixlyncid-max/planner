@@ -50,7 +50,7 @@ export function AdminLayout({ title, activeTab, children }: AdminLayoutProps) {
     return (
         <>
             <Head title={title} />
-            <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
+            <div data-effects="lite" className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
                 <header className="border-b border-[var(--border)] bg-[var(--sidebar)] px-4 pt-4 lg:px-8">
                     <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 pb-3">
                         <div>
@@ -85,7 +85,7 @@ export function AdminLayout({ title, activeTab, children }: AdminLayoutProps) {
                                     href={tab.href}
                                     className={`whitespace-nowrap border-b-2 pb-2.5 text-[13px] font-medium transition-colors ${
                                         isActive
-                                            ? 'border-[var(--text)] text-[var(--text)]'
+                                            ? 'border-[var(--accent)] text-[var(--text)]'
                                             : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]'
                                     }`}
                                 >

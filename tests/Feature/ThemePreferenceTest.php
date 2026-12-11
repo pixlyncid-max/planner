@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\EffectsPreference;
 use App\Enums\ThemePreference;
 use App\Models\Account;
 use App\Models\User;
@@ -62,6 +63,38 @@ class ThemePreferenceTest extends TestCase
         $this->actingAs($user)
             ->patch('/tema', ['theme_preference' => 'sepia'])
             ->assertSessionHasErrors('theme_preference');
+    }
+
+    public function test_customer_can_save_effects_preference_and_persist_in_shared_props_and_html(): void
+    {
+        $user = User::factory()->create([
+            'effects_preference' => EffectsPreference::Full,
+        ]);
+
+        foreach (EffectsPreference::cases() as $preference) {
+            $this->actingAs($user)
+                ->patch('/efek', ['effects_preference' => $preference->value])
+                ->assertRedirect();
+
+            $this->assertSame($preference, $user->fresh()->effects_preference);
+
+            $response = $this->actingAs($user)->get('/dashboard');
+            $response->assertOk();
+            $response->assertSee('data-effects="'.$preference->value.'"', false);
+            $response->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Dashboard/Index')
+                ->where('auth.user.effectsPreference', $preference->value),
+            );
+        }
+    }
+
+    public function test_invalid_effects_preference_is_rejected(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patch('/efek', ['effects_preference' => 'ultra'])
+            ->assertSessionHasErrors('effects_preference');
     }
 
     public function test_customer_placeholder_pages_render_and_preserve_account_query(): void

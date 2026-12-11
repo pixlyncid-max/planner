@@ -21,7 +21,9 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AccountFilter } from '@/Components/domain/AccountFilter';
+import { EffectsSwitch } from '@/Components/domain/EffectsSwitch';
 import { ThemeSwitch } from '@/Components/domain/ThemeSwitch';
+import { PixelIcon } from '@/Components/pixel/PixelIcon';
 import { Banner } from '@/Components/ui/Banner';
 import { IconButton } from '@/Components/ui/IconButton';
 import { buildAdminContactHref } from '@/features/accounts/components/AccountsTab';
@@ -42,20 +44,27 @@ interface NavItem {
     Icon: typeof LayoutDashboard;
     matchPrefix: string;
     bagian?: string;
+    group: 'utama' | 'kelola' | 'lainnya';
     hidden?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
-    { href: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard, matchPrefix: '/dashboard' },
-    { href: '/pengaturan?bagian=akun', label: 'Akun media sosial', Icon: AtSign, matchPrefix: '/pengaturan', bagian: 'akun' },
-    { href: '/calendar', label: 'Calendar', Icon: Calendar, matchPrefix: '/calendar' },
-    { href: '/tugas', label: 'Checklist To Do', Icon: CheckSquare, matchPrefix: '/tugas' },
-    { href: '/konten', label: 'Content Planner', Icon: LayoutList, matchPrefix: '/konten' },
-    { href: '/pengaturan', label: 'Pengaturan', Icon: Settings, matchPrefix: '/pengaturan' },
-    { href: '/pengaturan?bagian=pilar', label: 'Pilar konten', Icon: Layers, matchPrefix: '/pengaturan', bagian: 'pilar' },
-    { href: '/report', label: 'Report', Icon: BarChart3, matchPrefix: '/report' },
-    { href: '/pengaturan?bagian=template', label: 'Template checklist', Icon: ListChecks, matchPrefix: '/pengaturan', bagian: 'template' },
-    { href: '/tim', label: 'Tim', Icon: Users, matchPrefix: '/tim' },
+    { href: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard, matchPrefix: '/dashboard', group: 'utama' },
+    { href: '/konten', label: 'Content Planner', Icon: LayoutList, matchPrefix: '/konten', group: 'utama' },
+    { href: '/calendar', label: 'Calendar', Icon: Calendar, matchPrefix: '/calendar', group: 'utama' },
+    { href: '/tugas', label: 'Checklist To Do', Icon: CheckSquare, matchPrefix: '/tugas', group: 'utama' },
+    { href: '/report', label: 'Report', Icon: BarChart3, matchPrefix: '/report', group: 'utama' },
+    { href: '/pengaturan?bagian=akun', label: 'Akun media sosial', Icon: AtSign, matchPrefix: '/pengaturan', bagian: 'akun', group: 'kelola' },
+    { href: '/pengaturan?bagian=pilar', label: 'Pilar konten', Icon: Layers, matchPrefix: '/pengaturan', bagian: 'pilar', group: 'kelola' },
+    { href: '/pengaturan?bagian=template', label: 'Template checklist', Icon: ListChecks, matchPrefix: '/pengaturan', bagian: 'template', group: 'kelola' },
+    { href: '/tim', label: 'Tim', Icon: Users, matchPrefix: '/tim', group: 'lainnya', hidden: true },
+    { href: '/pengaturan', label: 'Pengaturan', Icon: Settings, matchPrefix: '/pengaturan', group: 'lainnya' },
+];
+
+const NAV_GROUPS: { key: NavItem['group']; label: string }[] = [
+    { key: 'utama', label: 'Utama' },
+    { key: 'kelola', label: 'Kelola' },
+    { key: 'lainnya', label: 'Lainnya' },
 ];
 
 function expiryBannerKey(): string {
@@ -165,14 +174,15 @@ export function CustomerAppLayout({
     };
 
     const sidebarContent = (
-        <div className="flex h-full flex-col justify-between bg-[var(--sidebar)] px-3 py-5">
+        <div className="glass--strong flex h-full flex-col justify-between rounded-none border-y-0 border-l-0 px-3 py-5">
             <div>
-                <div className="mb-5 flex items-center justify-between px-2.5">
+                <div className="mb-6 flex items-center justify-between px-2.5">
                     <Link
                         href={buildHref('/dashboard')}
-                        className="text-[15px] leading-5 font-semibold text-[var(--text)]"
+                        className="inline-flex items-center gap-2.5 text-[15px] leading-5 font-semibold text-[var(--text)]"
                     >
-                        Content Planner
+                        <PixelIcon name="logo-calendar" size={24} />
+                        <span>Content Planner</span>
                     </Link>
                     <IconButton
                         aria-label="Tutup menu"
@@ -183,36 +193,47 @@ export function CustomerAppLayout({
                     </IconButton>
                 </div>
 
-                <nav aria-label="Menu utama" className="space-y-0.5">
-                    {NAV_ITEMS.filter((item) => {
-                        if (item.href === '/tim') {
-                            return Boolean(subscription?.canManageTeam);
+                <nav aria-label="Menu utama" className="space-y-4">
+                    {NAV_GROUPS.map((group) => {
+                        const items = NAV_ITEMS.filter((item) => item.group === group.key && !item.hidden);
+                        if (items.length === 0) {
+                            return null;
                         }
-                        return !item.hidden;
-                    }).map(({ href, label, Icon, matchPrefix, bagian }) => {
-                        const active =
-                            matchPrefix === '/pengaturan'
-                                ? currentPath === '/pengaturan' &&
-                                  (bagian
-                                      ? currentBagian === bagian
-                                      : !['akun', 'pilar', 'template'].includes(currentBagian ?? ''))
-                                : currentPath.startsWith(matchPrefix);
 
                         return (
-                            <Link
-                                key={href}
-                                href={buildHref(href)}
-                                onClick={() => setDrawerOpen(false)}
-                                aria-current={active ? 'page' : undefined}
-                                className={`flex h-9 items-center gap-2.5 rounded-[var(--r-sm)] px-2.5 text-[13px] leading-5 font-medium transition-colors duration-[var(--dur-fast)] ${
-                                    active
-                                        ? 'bg-[var(--surface-active)] text-[var(--text)]'
-                                        : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
-                                }`}
-                            >
-                                <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-                                <span className="truncate">{label}</span>
-                            </Link>
+                            <div key={group.key}>
+                                <p className="mb-1.5 px-2.5 text-[12px] leading-4 font-medium text-[var(--text-muted)]">
+                                    {group.label}
+                                </p>
+                                <div className="space-y-1">
+                                    {items.map(({ href, label, Icon, matchPrefix, bagian }) => {
+                                        const active =
+                                            matchPrefix === '/pengaturan'
+                                                ? currentPath === '/pengaturan' &&
+                                                  (bagian
+                                                      ? currentBagian === bagian
+                                                      : !['akun', 'pilar', 'template'].includes(currentBagian ?? ''))
+                                                : currentPath.startsWith(matchPrefix);
+
+                                        return (
+                                            <Link
+                                                key={href}
+                                                href={buildHref(href)}
+                                                onClick={() => setDrawerOpen(false)}
+                                                aria-current={active ? 'page' : undefined}
+                                                className={`flex h-9 items-center gap-2.5 rounded-[var(--r-md)] px-2.5 text-[13px] leading-5 font-medium transition-all duration-[var(--dur-fast)] ${
+                                                    active
+                                                        ? 'is-selected bg-[var(--surface-active)] text-[var(--text)]'
+                                                        : 'border border-transparent text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
+                                                }`}
+                                            >
+                                                <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                                                <span className="truncate">{label}</span>
+                                            </Link>
+                                        );
+                                    })}
+                                </div>
+                            </div>
                         );
                     })}
                 </nav>
@@ -326,7 +347,7 @@ export function CustomerAppLayout({
             )}
 
             <div className="flex flex-1">
-                <aside className="hidden w-[236px] shrink-0 border-r border-[var(--border)] bg-[var(--sidebar)] lg:block">
+                <aside className="hidden w-[232px] shrink-0 lg:block">
                     <div className="sticky top-0 h-screen overflow-y-auto">{sidebarContent}</div>
                 </aside>
 
@@ -337,14 +358,14 @@ export function CustomerAppLayout({
                             onClick={() => setDrawerOpen(false)}
                             aria-hidden="true"
                         />
-                        <aside className="relative z-10 h-full w-[236px] border-r border-[var(--border)] bg-[var(--sidebar)] shadow-[var(--shadow-float)]">
+                        <aside className="relative z-10 h-full w-[232px]">
                             {sidebarContent}
                         </aside>
                     </div>
                 )}
 
                 <div className="flex min-w-0 flex-1 flex-col">
-                    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg)] px-4 py-4 lg:px-8">
+                    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-transparent px-4 py-4 lg:px-8">
                         <div className="flex min-w-0 items-center gap-2.5">
                             <IconButton
                                 aria-label="Buka menu"
@@ -488,6 +509,15 @@ export function CustomerAppLayout({
                                             <ThemeSwitch variant="menu" />
                                         </div>
 
+                                        <div className="border-b border-[var(--border)] py-2">
+                                            <p className="mb-1.5 px-2 text-[11px] font-medium text-[var(--text-muted)]">
+                                                Efek visual
+                                            </p>
+                                            <div className="px-2">
+                                                <EffectsSwitch className="w-full justify-between" />
+                                            </div>
+                                        </div>
+
                                         <div className="pt-1.5 space-y-0.5">
                                             <Link
                                                 href="/pengaturan"
@@ -514,7 +544,7 @@ export function CustomerAppLayout({
                         </div>
                     </header>
 
-                    <main className="flex-1 px-4 py-6 lg:px-8 lg:py-7">{children}</main>
+                    <main className="flex-1 px-4 py-6 lg:p-8">{children}</main>
                 </div>
             </div>
         </div>

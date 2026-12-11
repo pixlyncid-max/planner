@@ -3,9 +3,13 @@
 namespace App\Services;
 
 use App\Enums\BillingCycle;
+use App\Enums\EffectsPreference;
 use App\Enums\PlanCode;
 use App\Enums\Role;
 use App\Enums\WorkspaceStatus;
+use App\Features\Workspaces\Actions\CreateWorkspace;
+use App\Models\Workspace;
+use App\Support\UsernameGenerator;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -13,9 +17,9 @@ use Illuminate\Support\Facades\Schema;
 class LegacyWorkspaceMigrator
 {
     /**
-     * Idempotently migrate legacy single-user/user_id records to workspaces and Draf 2 columns.
+     * Idempotently migrate legacy single-user/user_id records to workspaces and Draf 3 columns.
      *
-     * @return array{workspaces_created: int, periods_created: int, accounts_updated: int, pillars_updated: int, contents_updated: int}
+     * @return array{workspaces_created: int, periods_created: int, accounts_updated: int, pillars_updated: int, contents_updated: int, usernames_updated: int, templates_seeded: int}
      */
     public function run(): array
     {
@@ -26,6 +30,8 @@ class LegacyWorkspaceMigrator
                 'accounts_updated' => 0,
                 'pillars_updated' => 0,
                 'contents_updated' => 0,
+                'usernames_updated' => 0,
+                'templates_seeded' => 0,
             ];
 
             $defaultPlanId = DB::table('plans')->where('code', PlanCode::Starter->value)->value('id');
@@ -159,6 +165,42 @@ class LegacyWorkspaceMigrator
                 if ($updates !== []) {
                     DB::table('contents')->where('id', $content->id)->update($updates);
                     $stats['contents_updated']++;
+                }
+            }
+
+            // Backfill missing usernames and effects_preference (Draf 3)
+            if (Schema::hasColumn('users', 'username')) {
+                $usernameGenerator = new UsernameGenerator();
+                $usersNeedingUsername = DB::table('users')
+                    ->where(function ($q): void {
+                        $q->whereNull('username')->orWhere('username', '');
+                    })
+                    ->orderBy('id')
+                    ->get(['id', 'email']);
+
+                foreach ($usersNeedingUsername as $u) {
+                    DB::table('users')->where('id', $u->id)->update([
+                        'username' => $usernameGenerator->fromEmail((string) $u->email, (int) $u->id),
+                    ]);
+                    $stats['usernames_updated']++;
+                }
+            }
+
+            if (Schema::hasColumn('users', 'effects_preference')) {
+                DB::table('users')
+                    ->whereNull('effects_preference')
+                    ->update(['effects_preference' => EffectsPreference::Full->value]);
+            }
+
+            // Ensure every workspace has default checklist templates (Draf 3)
+            if (Schema::hasTable('checklist_template_items') && Schema::hasColumn('checklist_templates', 'workspace_id')) {
+                $createWorkspace = app(CreateWorkspace::class);
+                foreach (Workspace::query()->get() as $ws) {
+                    $hadTemplates = DB::table('checklist_templates')->where('workspace_id', $ws->id)->exists();
+                    if (! $hadTemplates) {
+                        $createWorkspace->seedDefaultTemplates($ws);
+                        $stats['templates_seeded']++;
+                    }
                 }
             }
 
