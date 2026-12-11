@@ -3,6 +3,8 @@
 namespace App\Features\Contents\Actions;
 
 use App\Actions\Contents\ApplyChecklistTemplate;
+use App\Enums\Platform;
+use App\Models\Account;
 use App\Models\Content;
 use App\Models\User;
 use App\Support\PlanLimits;
@@ -41,11 +43,14 @@ class CreateContent
                 : null;
 
             $type = $attributes['content_type'] ?? $attributes['format'] ?? 'feed';
+            $account = Account::query()->find($attributes['account_id']);
+            $platform = $attributes['platform'] ?? $account?->platform?->value ?? Platform::Instagram->value;
 
             $content = Content::create([
                 'workspace_id' => $workspace->id,
                 'user_id' => $actor->id,
                 'account_id' => $attributes['account_id'],
+                'platform' => $platform,
                 'pillar_id' => $attributes['pillar_id'] ?? null,
                 'title' => $attributes['title'],
                 'format' => $type,

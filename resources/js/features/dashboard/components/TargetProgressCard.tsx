@@ -78,19 +78,22 @@ export function TargetProgressCard({ data }: TargetProgressCardProps) {
     const hasAllTargets = data.mode === 'all' && data.rows.length > 0;
 
     return (
-        <GlassCard>
-            <h2 className="text-[15px] leading-6 font-semibold text-[var(--text)]">
-                Target posting
-            </h2>
+        <div className="space-y-3">
+            <div className="flex min-h-[36px] items-center">
+                <h2 className="text-[15px] leading-6 font-semibold text-[var(--text)]">
+                    Target posting
+                </h2>
+            </div>
 
-            {!hasSingleTarget && !hasAllTargets ? (
-                <EmptyState
-                    message="Belum ada target posting mingguan atau bulanan yang diatur."
-                    actionLabel="Atur target di Pengaturan"
-                    onAction={() => router.get('/pengaturan')}
-                />
-            ) : data.mode === 'single' && data.single ? (
-                <div className="mt-4 space-y-4">
+            <GlassCard>
+                {!hasSingleTarget && !hasAllTargets ? (
+                    <EmptyState
+                        message="Belum ada target posting mingguan atau bulanan yang diatur."
+                        actionLabel="Atur target di Pengaturan"
+                        onAction={() => router.get('/pengaturan')}
+                    />
+                ) : data.mode === 'single' && data.single ? (
+                    <div className="space-y-4">
                     {data.single.weeklyTarget > 0 && (
                         <TargetRow
                             label="Minggu ini"
@@ -109,7 +112,7 @@ export function TargetProgressCard({ data }: TargetProgressCardProps) {
                     )}
                 </div>
             ) : (
-                <div className="mt-4 space-y-4">
+                <div className="space-y-4">
                     {data.rows.map((row) => (
                         <div key={row.accountId} className="space-y-2">
                             {row.weeklyTarget > 0 && (
@@ -132,6 +135,7 @@ export function TargetProgressCard({ data }: TargetProgressCardProps) {
                     ))}
                 </div>
             )}
-        </GlassCard>
+            </GlassCard>
+        </div>
     );
 }

@@ -25,13 +25,14 @@ import {
     subMonths,
 } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
-import { Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { AccountChip } from '@/Components/domain/AccountChip';
 import { StatusChip } from '@/Components/domain/StatusChip';
 import { Button } from '@/Components/ui/Button';
 import { Modal } from '@/Components/ui/Modal';
+import type { TaskItem } from '@/features/tasks/types/task';
 import type { ContentItem, ContentStatusValue } from '@/types/domain';
 import { UnscheduledPanel } from './UnscheduledPanel';
 
@@ -95,8 +96,8 @@ interface DayCellProps {
     isoDate: string;
     inCurrentMonth: boolean;
     dayContents: ContentItem[];
+    dayTasksCount: number;
     isReadOnly: boolean;
-    onAddAtDate: (isoDate: string) => void;
     onSelectContent: (content: ContentItem) => void;
     onShowAllDay: (isoDate: string) => void;
 }
@@ -106,8 +107,8 @@ function DayCell({
     isoDate,
     inCurrentMonth,
     dayContents,
+    dayTasksCount,
     isReadOnly,
-    onAddAtDate,
     onSelectContent,
     onShowAllDay,
 }: DayCellProps) {
@@ -123,25 +124,12 @@ function DayCell({
     return (
         <div
             ref={setNodeRef}
-            onClick={() => {
-                if (typeof window !== 'undefined' && window.innerWidth < 768) {
-                    if (dayContents.length > 0) {
-                        onShowAllDay(isoDate);
-                    } else if (!isReadOnly) {
-                        onAddAtDate(isoDate);
-                    }
-                    return;
-                }
-
-                if (!isReadOnly) {
-                    onAddAtDate(isoDate);
-                }
-            }}
-            className={`group relative flex min-h-[68px] flex-col border-r border-b border-[var(--border)] p-1.5 transition-colors duration-[var(--dur-fast)] md:min-h-[112px] ${
+            onClick={() => onShowAllDay(isoDate)}
+            className={`group relative flex min-h-[68px] cursor-pointer flex-col border-r border-b border-[var(--border)] p-1.5 transition-colors duration-[var(--dur-fast)] hover:bg-[var(--surface-hover)] ${
                 isOver ? 'bg-[var(--surface-hover)]' : 'bg-[var(--surface)]'
-            } ${!isReadOnly ? 'cursor-pointer hover:bg-[var(--surface-hover)]' : ''}`}
+            } md:min-h-[112px]`}
         >
-            <div className="mb-1 flex items-center justify-between">
+            <div className="mb-1 flex items-center justify-between gap-1">
                 <span
                     className={`inline-flex h-[22px] w-[22px] items-center justify-center rounded-full text-[12px] font-medium tabular-nums ${
                         today
@@ -154,12 +142,9 @@ function DayCell({
                     {format(day, 'd')}
                 </span>
 
-                {!isReadOnly && dayContents.length === 0 && (
-                    <span
-                        className="hidden h-5 w-5 items-center justify-center rounded-[var(--r-xs)] text-[var(--text-faint)] opacity-0 group-hover:opacity-100 md:inline-flex"
-                        aria-hidden="true"
-                    >
-                        <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
+                {dayTasksCount > 0 && (
+                    <span className="rounded-[var(--r-xs)] bg-[var(--surface-active)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--accent)] tabular-nums">
+                        {dayTasksCount} tugas
                     </span>
                 )}
             </div>
@@ -210,6 +195,7 @@ interface CalendarBoardProps {
     activeStatuses: ContentStatusValue[];
     contents: ContentItem[];
     unscheduledContents: ContentItem[];
+    tasks?: TaskItem[];
     isReadOnly: boolean;
     onChangeMonth: (month: string) => void;
     onToggleStatus: (status: ContentStatusValue) => void;
@@ -223,10 +209,11 @@ export function CalendarBoard({
     activeStatuses,
     contents,
     unscheduledContents,
+    tasks = [],
     isReadOnly,
     onChangeMonth,
     onToggleStatus,
-    onAddAtDate,
+    onAddAtDate: _onAddAtDate,
     onSelectContent,
     onRescheduleError,
 }: CalendarBoardProps) {
@@ -371,6 +358,14 @@ export function CalendarBoard({
     };
 
     const dayModalItems = dayModalDate ? (groupedByDate.get(dayModalDate) ?? []) : [];
+    const dayModalTasks = useMemo(() => {
+        if (!dayModalDate) {
+            return [];
+        }
+        return tasks.filter(
+            (task) => task.startDate <= dayModalDate && task.endDate >= dayModalDate,
+        );
+    }, [tasks, dayModalDate]);
 
     return (
         <div className="space-y-4">
@@ -455,8 +450,14 @@ export function CalendarBoard({
                                         isoDate={isoDate}
                                         inCurrentMonth={isSameMonth(day, monthDate)}
                                         dayContents={groupedByDate.get(isoDate) ?? []}
+                                        dayTasksCount={
+                                            tasks.filter(
+                                                (task) =>
+                                                    task.startDate <= isoDate &&
+                                                    task.endDate >= isoDate,
+                                            ).length
+                                        }
                                         isReadOnly={isReadOnly}
-                                        onAddAtDate={onAddAtDate}
                                         onSelectContent={onSelectContent}
                                         onShowAllDay={setDayModalDate}
                                     />
@@ -489,53 +490,98 @@ export function CalendarBoard({
                 onClose={() => setDayModalDate(null)}
                 title={
                     dayModalDate
-                        ? format(parse(dayModalDate, 'yyyy-MM-dd', new Date()), 'dd MMMM yyyy', {
+                        ? `Daftar tugas — ${format(parse(dayModalDate, 'yyyy-MM-dd', new Date()), 'dd MMMM yyyy', {
                               locale: idLocale,
-                          })
+                          })}`
                         : ''
                 }
                 footer={
-                    !isReadOnly && dayModalDate ? (
-                        <Button
-                            variant="primary"
-                            onClick={() => {
-                                const target = dayModalDate;
-                                setDayModalDate(null);
-                                onAddAtDate(target);
-                            }}
-                        >
-                            <Plus className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                            <span>Konten baru</span>
-                        </Button>
-                    ) : undefined
+                    <Button
+                        variant="primary"
+                        onClick={() => {
+                            setDayModalDate(null);
+                            router.get('/tugas');
+                        }}
+                    >
+                        Buka Checklist To Do
+                    </Button>
                 }
             >
-                <div className="space-y-2">
-                    {dayModalItems.map((item) => (
-                        <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => {
-                                setDayModalDate(null);
-                                onSelectContent(item);
-                            }}
-                            className="flex w-full items-center justify-between gap-2 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-left hover:bg-[var(--surface-hover)]"
-                        >
-                            <div className="min-w-0">
-                                <p className="truncate text-[13px] font-medium text-[var(--text)]">
-                                    {item.title}
-                                </p>
-                                <div className="mt-1 flex items-center gap-1.5">
-                                    <AccountChip
-                                        name={item.account.name}
-                                        platformLabel={item.account.platformLabel}
-                                        color={item.account.color}
-                                    />
-                                    <StatusChip status={item.status} />
+                <div className="space-y-4">
+                    <div className="space-y-2">
+                        {dayModalTasks.length === 0 ? (
+                            <p className="rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg)] px-3 py-3 text-[13px] text-[var(--text-muted)]">
+                                Belum ada tugas pada tanggal ini.
+                            </p>
+                        ) : (
+                            dayModalTasks.map((task) => (
+                                <div
+                                    key={task.id}
+                                    className="flex items-center justify-between gap-2 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2"
+                                >
+                                    <div className="min-w-0">
+                                        <p
+                                            className={`truncate text-[13px] font-medium ${
+                                                task.status === 'done'
+                                                    ? 'text-[var(--text-faint)] line-through'
+                                                    : 'text-[var(--text)]'
+                                            }`}
+                                        >
+                                            {task.title}
+                                        </p>
+                                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+                                            <span>{task.statusLabel}</span>
+                                            {task.isOverdue && (
+                                                <span className="font-medium text-[var(--danger)]">
+                                                    · Terlambat {task.overdueDays} hari
+                                                </span>
+                                            )}
+                                            {task.account && (
+                                                <AccountChip
+                                                    name={task.account.name}
+                                                    platformLabel={task.account.platformLabel}
+                                                    color={task.account.color}
+                                                />
+                                            )}
+                                        </div>
+                                    </div>
                                 </div>
-                            </div>
-                        </button>
-                    ))}
+                            ))
+                        )}
+                    </div>
+
+                    {dayModalItems.length > 0 && (
+                        <div className="space-y-2 border-t border-[var(--border)] pt-3">
+                            <p className="text-[12px] font-medium text-[var(--text-muted)]">
+                                Konten terjadwal ({dayModalItems.length})
+                            </p>
+                            {dayModalItems.map((item) => (
+                                <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() => {
+                                        setDayModalDate(null);
+                                        onSelectContent(item);
+                                    }}
+                                    className="flex w-full items-center justify-between gap-2 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-left hover:bg-[var(--surface-hover)]"
+                                >
+                                    <div className="min-w-0">
+                                        <p className="truncate text-[13px] font-medium text-[var(--text)]">
+                                            {item.title}
+                                        </p>
+                                        <div className="mt-1 flex items-center gap-1.5">
+                                            <AccountChip
+                                                name={item.account.name}
+                                                platformLabel={item.account.platformLabel}
+                                                color={item.account.color}
+                                            />
+                                            <StatusChip status={item.status} />
+                                        </div>
+                                    </div>
+                                </button>
+                            ))}
+                        </div>
+                    )}
                 </div>
             </Modal>
         </div>

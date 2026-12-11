@@ -76,6 +76,8 @@ export interface ContentItem {
     id: number;
     title: string;
     accountId: number;
+    platform?: PlatformValue;
+    platformLabel?: string;
     account: {
         id: number;
         name: string;

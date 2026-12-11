@@ -31,10 +31,10 @@ class UpdateAccountRequest extends FormRequest
                 'max:80',
                 Rule::unique('accounts', 'name')
                     ->where('workspace_id', $workspaceId)
-                    ->where('platform', (string) $this->input('platform'))
+                    ->where('platform', (string) ($this->input('platform') ?: $account->platform->value))
                     ->ignore($account->id),
             ],
-            'platform' => ['required', Rule::enum(Platform::class)],
+            'platform' => ['nullable', Rule::enum(Platform::class)],
             'color' => ['required', 'string', Rule::in(Palette::ACCOUNT_COLORS)],
             'weekly_target' => ['required', 'integer', 'min:0', 'max:30'],
             'monthly_target' => ['nullable', 'integer', 'min:0', 'max:200'],

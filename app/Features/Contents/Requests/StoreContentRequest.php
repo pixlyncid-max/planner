@@ -5,6 +5,7 @@ namespace App\Features\Contents\Requests;
 use App\Enums\ContentFormat;
 use App\Enums\ContentStatus;
 use App\Enums\ContentType;
+use App\Enums\Platform;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -31,6 +32,7 @@ class StoreContentRequest extends FormRequest
                     ->where('workspace_id', $workspaceId)
                     ->whereNull('archived_at'),
             ],
+            'platform' => ['nullable', Rule::enum(Platform::class)],
             'pillar_id' => [
                 'nullable',
                 'integer',

@@ -61,7 +61,20 @@ class AccountTest extends TestCase
             'weekly_target' => -1,
         ]);
 
-        $emptyResponse->assertSessionHasErrors(['name', 'platform', 'color', 'weekly_target']);
+        $emptyResponse->assertSessionHasErrors(['name', 'color', 'weekly_target']);
+
+        // Creating an account with name only (omitting platform) succeeds with default platform
+        $nameOnlyResponse = $this->actingAs($this->user)->post('/accounts', [
+            'name' => 'Studio Utama',
+            'color' => '#e8883a',
+            'weekly_target' => 2,
+        ]);
+
+        $nameOnlyResponse->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('accounts', [
+            'workspace_id' => $this->user->workspace_id,
+            'name' => 'Studio Utama',
+        ]);
     }
 
     public function test_authenticated_user_can_update_account(): void

@@ -6,8 +6,7 @@ import { Button } from '@/Components/ui/Button';
 import { IconButton } from '@/Components/ui/IconButton';
 import { Input } from '@/Components/ui/Input';
 import { Modal } from '@/Components/ui/Modal';
-import { Select } from '@/Components/ui/Select';
-import type { PlatformValue, SidebarAccount } from '@/types/domain';
+import type { SidebarAccount } from '@/types/domain';
 
 interface ColorOption {
     value: string;
@@ -26,19 +25,8 @@ const COLOR_OPTIONS: ColorOption[] = [
     { value: '#e5605a', token: 'var(--palette-red)', label: 'Merah' },
 ];
 
-const PLATFORM_OPTIONS: Array<{ value: PlatformValue; label: string }> = [
-    { value: 'instagram', label: 'Instagram' },
-    { value: 'tiktok', label: 'TikTok' },
-    { value: 'linkedin', label: 'LinkedIn' },
-    { value: 'facebook', label: 'Facebook' },
-    { value: 'youtube', label: 'YouTube' },
-    { value: 'x', label: 'X' },
-    { value: 'threads', label: 'Threads' },
-];
-
 interface AccountFormData {
     name: string;
-    platform: PlatformValue;
     color: string;
     weekly_target: number;
 }
@@ -59,7 +47,6 @@ export function AccountModal({
     const { data, setData, post, put, processing, errors, reset, clearErrors } =
         useForm<AccountFormData>({
             name: account?.name ?? '',
-            platform: account?.platform ?? 'instagram',
             color: account?.color ?? COLOR_OPTIONS[0].value,
             weekly_target: account?.weeklyTarget ?? 3,
         });
@@ -72,7 +59,6 @@ export function AccountModal({
         clearErrors();
         setData({
             name: account?.name ?? '',
-            platform: account?.platform ?? 'instagram',
             color: account?.color ?? COLOR_OPTIONS[0].value,
             weekly_target: account?.weeklyTarget ?? 3,
         });
@@ -136,17 +122,6 @@ export function AccountModal({
                     placeholder="Contoh: Kopi Senja"
                     maxLength={80}
                     error={errors.name}
-                />
-
-                <Select
-                    id="account-platform"
-                    label="Platform"
-                    value={data.platform}
-                    onChange={(e) =>
-                        setData('platform', e.target.value as PlatformValue)
-                    }
-                    options={PLATFORM_OPTIONS}
-                    error={errors.platform}
                 />
 
                 <div>

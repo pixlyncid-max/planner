@@ -3,6 +3,8 @@
 namespace App\Features\Contents\Actions;
 
 use App\Enums\ContentStatus;
+use App\Enums\Platform;
+use App\Models\Account;
 use App\Models\Content;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -26,9 +28,15 @@ class UpdateContent
             : null;
 
         $type = $attributes['content_type'] ?? $attributes['format'] ?? $content->format->value;
+        $account = Account::query()->find($attributes['account_id']);
+        $platform = $attributes['platform']
+            ?? $content->platform?->value
+            ?? $account?->platform?->value
+            ?? Platform::Instagram->value;
 
         $content->fill([
             'account_id' => $attributes['account_id'],
+            'platform' => $platform,
             'pillar_id' => $attributes['pillar_id'] ?? null,
             'title' => $attributes['title'],
             'format' => $type,

@@ -14,6 +14,7 @@ import type {
     ContentItem,
     ContentStatusValue,
     PillarItem,
+    PlatformValue,
     SidebarAccount,
 } from '@/types/domain';
 import { getAssetDomainLabel } from '@/utils/url';
@@ -38,6 +39,16 @@ const CONTENT_TYPES: Array<{ value: ContentFormatValue; label: string }> = [
     { value: 'story', label: 'Story' },
     { value: 'video', label: 'Video' },
     { value: 'thread', label: 'Thread' },
+];
+
+const PLATFORM_OPTIONS: Array<{ value: PlatformValue; label: string }> = [
+    { value: 'instagram', label: 'Instagram' },
+    { value: 'tiktok', label: 'TikTok' },
+    { value: 'youtube', label: 'YouTube' },
+    { value: 'threads', label: 'Threads' },
+    { value: 'x', label: 'X' },
+    { value: 'linkedin', label: 'LinkedIn' },
+    { value: 'facebook', label: 'Facebook' },
 ];
 
 const CONTENT_STATUSES: Array<{ value: ContentStatusValue; label: string }> = [
@@ -86,6 +97,7 @@ export function ContentFormSlideOver({
     const form = useForm({
         title: '',
         account_id: defaultAccountId ?? accounts[0]?.id ?? 0,
+        platform: 'instagram' as PlatformValue,
         pillar_id: '' as string | number,
         format: 'feed' as ContentFormatValue,
         content_type: 'feed' as ContentFormatValue,
@@ -109,6 +121,7 @@ export function ContentFormSlideOver({
             form.setData({
                 title: content.title,
                 account_id: content.accountId,
+                platform: content.platform ?? content.account.platform ?? 'instagram',
                 pillar_id: content.pillarId ?? '',
                 format: type,
                 content_type: type,
@@ -122,9 +135,13 @@ export function ContentFormSlideOver({
                 caption: content.caption ?? '',
             });
         } else {
+            const fallbackAccount = accounts.find(
+                (acc) => acc.id === (defaultAccountId ?? accounts[0]?.id),
+            );
             form.setData({
                 title: '',
                 account_id: defaultAccountId ?? accounts[0]?.id ?? 0,
+                platform: fallbackAccount?.platform ?? 'instagram',
                 pillar_id: '',
                 format: 'feed',
                 content_type: 'feed',
@@ -302,19 +319,26 @@ export function ContentFormSlideOver({
                             >
                                 {accounts.map((acc) => (
                                     <option key={acc.id} value={acc.id}>
-                                        {acc.name} ({acc.platformLabel})
+                                        {acc.name}
                                     </option>
                                 ))}
                             </Select>
 
-                            <div>
-                                <span className="mb-1.5 block text-[13px] leading-5 font-medium text-[var(--text)]">
-                                    Platform
-                                </span>
-                                <div className="flex h-8 items-center rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px] text-[var(--text-muted)]">
-                                    {selectedAccount?.platformLabel ?? '—'}
-                                </div>
-                            </div>
+                            <Select
+                                label="Platform"
+                                value={form.data.platform}
+                                onChange={(e) =>
+                                    form.setData('platform', e.target.value as PlatformValue)
+                                }
+                                error={form.errors.platform}
+                                disabled={isReadOnly}
+                            >
+                                {PLATFORM_OPTIONS.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                    </option>
+                                ))}
+                            </Select>
 
                             <Input
                                 type="date"

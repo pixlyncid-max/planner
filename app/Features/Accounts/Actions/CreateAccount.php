@@ -2,6 +2,7 @@
 
 namespace App\Features\Accounts\Actions;
 
+use App\Enums\Platform;
 use App\Models\Account;
 use App\Models\User;
 use App\Support\PlanLimits;
@@ -30,7 +31,7 @@ class CreateAccount
             'workspace_id' => $workspace->id,
             'user_id' => $actor->id,
             'name' => $attributes['name'],
-            'platform' => $attributes['platform'],
+            'platform' => $attributes['platform'] ?? Platform::Instagram->value,
             'color' => $attributes['color'],
             'weekly_target' => (int) ($attributes['weekly_target'] ?? 0),
             'monthly_target' => (int) ($attributes['monthly_target'] ?? 0),

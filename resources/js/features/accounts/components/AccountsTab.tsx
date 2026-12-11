@@ -257,19 +257,6 @@ export function AccountsTab({
                         placeholder="Contoh: Kopi Senja"
                     />
 
-                    <Select
-                        label="Platform"
-                        value={form.data.platform}
-                        onChange={(e) => form.setData('platform', e.target.value as PlatformValue)}
-                        error={form.errors.platform}
-                    >
-                        {platforms.map((platform) => (
-                            <option key={platform.id} value={platform.id}>
-                                {platform.label}
-                            </option>
-                        ))}
-                    </Select>
-
                     <div>
                         <span className="mb-1.5 block text-[13px] leading-5 font-medium text-[var(--text)]">
                             Warna

@@ -3,6 +3,7 @@
 namespace App\Features\Contents\Resources;
 
 use App\Enums\ContentStatus;
+use App\Enums\Platform;
 use App\Models\Content;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -20,16 +21,19 @@ class ContentResource extends JsonResource
         $publishDate = $this->publish_date?->format('Y-m-d') ?? $this->publish_at?->format('Y-m-d');
         $effectiveType = $this->content_type?->value ?? $this->format->value;
         $effectiveTypeLabel = $this->content_type?->label() ?? $this->format->label();
+        $resolvedPlatform = $this->platform ?? $this->account?->platform ?? Platform::Instagram;
 
         return [
             'id' => $this->id,
             'title' => $this->title,
             'accountId' => $this->account_id,
+            'platform' => $resolvedPlatform->value,
+            'platformLabel' => $resolvedPlatform->label(),
             'account' => $this->whenLoaded('account', fn () => [
                 'id' => $this->account->id,
                 'name' => $this->account->name,
-                'platform' => $this->account->platform->value,
-                'platformLabel' => $this->account->platform->label(),
+                'platform' => $resolvedPlatform->value,
+                'platformLabel' => $resolvedPlatform->label(),
                 'color' => $this->account->color,
             ]),
             'pillarId' => $this->pillar_id,

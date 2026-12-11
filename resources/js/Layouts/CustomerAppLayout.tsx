@@ -536,15 +536,6 @@ export function CustomerAppLayout({
                                         </div>
 
                                         <div className="pt-1.5 space-y-0.5">
-                                            <Link
-                                                href="/pengaturan"
-                                                role="menuitem"
-                                                onClick={() => setAvatarMenuOpen(false)}
-                                                className="flex h-8 items-center gap-2 rounded-[var(--r-sm)] px-2.5 text-[13px] text-[var(--text)] hover:bg-[var(--surface-hover)]"
-                                            >
-                                                <Settings className="h-3.5 w-3.5 text-[var(--text-muted)]" strokeWidth={1.5} aria-hidden="true" />
-                                                <span>Pengaturan</span>
-                                            </Link>
                                             <button
                                                 type="button"
                                                 role="menuitem"

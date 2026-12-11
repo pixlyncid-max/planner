@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ContentFormat;
 use App\Enums\ContentStatus;
 use App\Enums\ContentType;
+use App\Enums\Platform;
 use App\Models\Concerns\BelongsToWorkspace;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -26,6 +27,7 @@ class Content extends Model
         'workspace_id',
         'user_id',
         'account_id',
+        'platform',
         'pillar_id',
         'title',
         'format',
@@ -55,6 +57,7 @@ class Content extends Model
         return [
             'format' => ContentFormat::class,
             'content_type' => ContentType::class,
+            'platform' => Platform::class,
             'status' => ContentStatus::class,
             'publish_at' => 'datetime',
             'publish_date' => 'date',

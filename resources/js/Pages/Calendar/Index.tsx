@@ -8,6 +8,7 @@ import { CalendarBoard } from '@/features/calendar/components/CalendarBoard';
 import { CalendarSummary } from '@/features/calendar/components/CalendarSummary';
 import type { CalendarMonthSummary } from '@/features/calendar/components/CalendarSummary';
 import { ContentFormSlideOver } from '@/features/contents/components/ContentFormSlideOver';
+import type { TaskItem } from '@/features/tasks/types/task';
 import { CustomerAppLayout } from '@/Layouts/CustomerAppLayout';
 import type { PageProps } from '@/types';
 import type {
@@ -22,6 +23,7 @@ interface CalendarIndexProps {
     activeStatuses: ContentStatusValue[];
     contents: ContentItem[];
     unscheduledContents: ContentItem[];
+    tasks?: TaskItem[];
     monthSummary: CalendarMonthSummary;
     pillars: PillarItem[];
     canAddContent: boolean;
@@ -34,6 +36,7 @@ export default function Index({
     activeStatuses,
     contents,
     unscheduledContents,
+    tasks = [],
     monthSummary,
     pillars,
     canAddContent,
@@ -140,6 +143,7 @@ export default function Index({
                         activeStatuses={activeStatuses}
                         contents={contents}
                         unscheduledContents={unscheduledContents}
+                        tasks={tasks}
                         isReadOnly={isReadOnly}
                         onChangeMonth={(month) => navigateWithQuery({ bulan: month })}
                         onToggleStatus={handleToggleStatus}
