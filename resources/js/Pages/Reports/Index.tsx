@@ -42,6 +42,7 @@ const PERIOD_OPTIONS = [
     { value: '7', label: '7 hari' },
     { value: '30', label: '30 hari' },
     { value: '90', label: '90 hari' },
+    { value: 'all', label: 'Semua' },
     { value: 'custom', label: 'Kustom' },
 ];
 

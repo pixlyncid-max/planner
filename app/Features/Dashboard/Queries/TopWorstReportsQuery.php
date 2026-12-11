@@ -38,7 +38,7 @@ class TopWorstReportsQuery
         $baseQuery = Report::query()
             ->with('account')
             ->whereHas('account', fn (Builder $q) => $q->active())
-            ->whereBetween('posted_date', [$from, $to])
+            ->where('posted_date', '>=', $from)
             ->whereNotNull($metric);
 
         if ($accountId !== null) {

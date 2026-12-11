@@ -20,6 +20,14 @@ class ReportAnalyticsQuery
     {
         $today = CarbonImmutable::now((string) config('app.timezone', 'Asia/Jakarta'));
 
+        if ($rawPeriod === 'all') {
+            return [
+                'period' => 'all',
+                'from' => '2000-01-01',
+                'to' => '2099-12-31',
+            ];
+        }
+
         if ($rawPeriod === 'custom' && is_string($rawFrom) && is_string($rawTo)) {
             try {
                 $from = CarbonImmutable::parse($rawFrom)->startOfDay();
@@ -45,7 +53,7 @@ class ReportAnalyticsQuery
         return [
             'period' => (string) $days,
             'from' => $today->subDays($days - 1)->toDateString(),
-            'to' => $today->toDateString(),
+            'to' => $today->addYears(5)->toDateString(),
         ];
     }
 

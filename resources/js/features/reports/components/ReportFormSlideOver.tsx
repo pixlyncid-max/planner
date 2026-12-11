@@ -29,6 +29,12 @@ function toInputValue(val: number | null | undefined): string {
     return val === null || val === undefined ? '' : String(val);
 }
 
+function localTodayIso(): string {
+    const now = new Date();
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 10);
+}
+
 export function ReportFormSlideOver({
     isOpen,
     report,
@@ -45,7 +51,7 @@ export function ReportFormSlideOver({
     const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
     const form = useForm({
-        posted_date: new Date().toISOString().slice(0, 10),
+        posted_date: localTodayIso(),
         content_id: '' as string | number,
         title: '',
         account_id: defaultAccountId ?? accounts[0]?.id ?? 0,
@@ -87,7 +93,7 @@ export function ReportFormSlideOver({
             });
         } else if (prefillContent) {
             form.setData({
-                posted_date: prefillContent.postedDate ?? new Date().toISOString().slice(0, 10),
+                posted_date: prefillContent.postedDate ?? localTodayIso(),
                 content_id: prefillContent.id,
                 title: prefillContent.title,
                 account_id: prefillContent.accountId,
@@ -105,7 +111,7 @@ export function ReportFormSlideOver({
             });
         } else {
             form.setData({
-                posted_date: new Date().toISOString().slice(0, 10),
+                posted_date: localTodayIso(),
                 content_id: '',
                 title: '',
                 account_id: defaultAccountId ?? accounts[0]?.id ?? 0,

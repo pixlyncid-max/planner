@@ -55,13 +55,13 @@ class PerformanceTrendQuery
         };
 
         $rows = (clone $baseQuery)
-            ->whereBetween('posted_date', [$currentFrom, $currentTo])
+            ->where('posted_date', '>=', $currentFrom)
             ->selectRaw("posted_date, {$selectExpression} as metric_value")
             ->groupBy('posted_date')
             ->orderBy('posted_date')
             ->get();
 
-        $currentTotal = $this->aggregatePeriod(clone $baseQuery, $currentFrom, $currentTo, $metric);
+        $currentTotal = $this->aggregatePeriod(clone $baseQuery, $currentFrom, $today->addYears(5)->toDateString(), $metric);
         $previousTotal = $this->aggregatePeriod(clone $baseQuery, $prevFrom, $prevTo, $metric);
 
         $comparisonLabel = null;
