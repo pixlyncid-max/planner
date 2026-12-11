@@ -553,7 +553,7 @@ class AdminAdvancedFeaturesTest extends TestCase
         ])->assertRedirect('/dashboard');
 
         $workspace = Workspace::query()->where('name', 'Sari Kusuma')->firstOrFail();
-        $expectedEndsOn = now()->addMonth()->subDay()->addDays(7)->toDateString();
+        $expectedEndsOn = now()->addMonthsNoOverflow(1)->addDays(7)->toDateString();
 
         $this->assertSame($expectedEndsOn, $workspace->expires_on?->toDateString());
         $this->assertDatabaseHas('coupon_redemptions', [
