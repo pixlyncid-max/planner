@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Account;
+use App\Models\ChecklistTemplate;
 use App\Models\Content;
 use App\Models\Pillar;
 use App\Models\Report;
@@ -121,11 +122,35 @@ class WorkspaceExporter
             ])
             ->all();
 
+        $checklistTemplates = ChecklistTemplate::withoutGlobalScope('workspace')
+            ->where('workspace_id', $workspaceId)
+            ->with('items')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (ChecklistTemplate $template) => [
+                'id' => $template->id,
+                'name' => $template->name,
+                'description' => $template->description,
+                'content_type' => $template->content_type->value,
+                'sort_order' => $template->sort_order,
+                'archived_at' => $template->archived_at?->toIso8601String(),
+                'items' => $template->items->map(fn ($item) => [
+                    'id' => $item->id,
+                    'title' => $item->title,
+                    'start_offset_days' => $item->start_offset_days,
+                    'end_offset_days' => $item->end_offset_days,
+                    'sort_order' => $item->sort_order,
+                ])->all(),
+            ])
+            ->all();
+
         return [
             'schema_version' => self::SCHEMA_VERSION,
             'exported_at' => now()->toIso8601String(),
             'accounts' => $accounts,
             'pillars' => $pillars,
+            'checklist_templates' => $checklistTemplates,
             'contents' => $contents,
             'tasks' => $tasks,
             'reports' => $reports,

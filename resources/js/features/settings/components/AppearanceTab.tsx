@@ -1,12 +1,32 @@
+import { useMemo } from 'react';
 import { EffectsSwitch } from '@/Components/domain/EffectsSwitch';
 import { ThemeSwitch } from '@/Components/domain/ThemeSwitch';
+import { Button } from '@/Components/ui/Button';
 import { GlassCard } from '@/Components/ui/GlassCard';
 import { useEffects } from '@/hooks/useEffects';
 import { useTheme } from '@/hooks/useTheme';
 
+interface NavigatorWithHints extends Navigator {
+    deviceMemory?: number;
+    connection?: { saveData?: boolean };
+}
+
 export function AppearanceTab() {
     const { preference: theme } = useTheme();
-    const { preference: effects } = useEffects();
+    const { preference: effects, updatePreference } = useEffects();
+
+    const shouldSuggestLite = useMemo(() => {
+        if (typeof navigator === 'undefined' || effects !== 'full') {
+            return false;
+        }
+        const nav = navigator as NavigatorWithHints;
+        const lowMemory = typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4;
+        const lowCores =
+            typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 4;
+        const saveData = Boolean(nav.connection?.saveData);
+
+        return lowMemory || lowCores || saveData;
+    }, [effects]);
 
     return (
         <div className="space-y-6">
@@ -60,6 +80,20 @@ export function AppearanceTab() {
                 <p className="mt-3 text-[12px] text-[var(--text-muted)]">
                     Mode aktif saat ini: <strong className="text-[var(--text)]">{effects === 'full' ? 'Penuh' : 'Hemat'}</strong>
                 </p>
+                {shouldSuggestLite && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[var(--r-sm)] border border-[var(--accent)]/40 bg-[var(--surface-active)] p-3">
+                        <p className="text-[12px] text-[var(--text)]">
+                            Perangkat ini disarankan memakai <strong>mode Hemat</strong> agar animasi dan gulir tetap lancar.
+                        </p>
+                        <Button
+                            type="button"
+                            variant="primary"
+                            onClick={() => updatePreference('lite')}
+                        >
+                            Aktifkan mode Hemat
+                        </Button>
+                    </div>
+                )}
             </GlassCard>
         </div>
     );

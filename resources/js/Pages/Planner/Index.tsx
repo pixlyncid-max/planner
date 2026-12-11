@@ -111,6 +111,17 @@ export default function Index({
     }, [filters.q]);
 
     useEffect(() => {
+        if (typeof window === 'undefined' || isReadOnly || !canAddContent) {
+            return;
+        }
+        if (new URLSearchParams(window.location.search).get('aksi') === 'baru') {
+            setSelectedContent(null);
+            setDefaultStatus('idea');
+            setSlideOpen(true);
+        }
+    }, [isReadOnly, canAddContent]);
+
+    useEffect(() => {
         if (flash?.success) {
             const deletedId = flash.deletedContentId;
             setToast({

@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { MetricChart } from '@/Components/domain/MetricChart';
+import { LazyMetricChart } from '@/Components/domain/LazyMetricChart';
 import { Dropdown } from '@/Components/ui/Dropdown';
 import { EmptyState } from '@/Components/ui/EmptyState';
 import { GlassCard } from '@/Components/ui/GlassCard';
@@ -74,7 +74,7 @@ export function PerformanceCard({
                     />
                 </GlassCard>
             ) : (
-                <MetricChart
+                <LazyMetricChart
                     title={metricLabel}
                     comparisonLabel={data.comparisonLabel ?? undefined}
                     data={data.series}

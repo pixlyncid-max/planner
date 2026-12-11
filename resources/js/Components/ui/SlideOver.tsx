@@ -58,7 +58,7 @@ export function SlideOver({
                 <div className="flex-1 overflow-y-auto px-6 py-2">{children}</div>
 
                 {footer && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] px-6 py-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] px-6 pt-4 pb-[calc(env(safe-area-inset-bottom)+16px)]">
                         {footer}
                     </div>
                 )}

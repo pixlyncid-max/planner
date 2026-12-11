@@ -6,6 +6,8 @@ use App\Console\Commands\BackupDatabase;
 use App\Enums\Role;
 use App\Models\Account;
 use App\Models\AppSetting;
+use App\Models\ChecklistTemplate;
+use App\Models\ChecklistTemplateItem;
 use App\Models\Content;
 use App\Models\Pillar;
 use App\Models\Report;
@@ -27,6 +29,12 @@ class ExportAndServerMaintenanceTest extends TestCase
 
         $accountA = Account::factory()->create(['workspace_id' => $ownerA->workspace_id, 'name' => 'Akun A']);
         $pillarA = Pillar::factory()->create(['workspace_id' => $ownerA->workspace_id, 'name' => 'Pilar A']);
+        $templateA = ChecklistTemplate::factory()->create(['workspace_id' => $ownerA->workspace_id, 'name' => 'Template A']);
+        ChecklistTemplateItem::factory()->create([
+            'workspace_id' => $ownerA->workspace_id,
+            'template_id' => $templateA->id,
+            'title' => 'Langkah A',
+        ]);
         $contentA = Content::factory()->create([
             'workspace_id' => $ownerA->workspace_id,
             'account_id' => $accountA->id,
@@ -64,6 +72,9 @@ class ExportAndServerMaintenanceTest extends TestCase
         $this->assertCount(1, $payload['accounts']);
         $this->assertSame('Akun A', $payload['accounts'][0]['name']);
         $this->assertCount(1, $payload['pillars']);
+        $this->assertCount(1, $payload['checklist_templates']);
+        $this->assertSame('Template A', $payload['checklist_templates'][0]['name']);
+        $this->assertCount(1, $payload['checklist_templates'][0]['items']);
         $this->assertCount(1, $payload['contents']);
         $this->assertSame('Konten A', $payload['contents'][0]['title']);
         $this->assertCount(1, $payload['tasks']);

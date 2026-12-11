@@ -15,9 +15,9 @@ import {
     verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import axios from 'axios';
-import { Download, GripVertical, Plus, Trash2, Upload } from 'lucide-react';
+import { Download, GripVertical, Plus, Smartphone, Trash2, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, CSSProperties, FormEvent } from 'react';
 import { Button } from '@/Components/ui/Button';
@@ -40,6 +40,7 @@ import { AppearanceTab } from '@/features/settings/components/AppearanceTab';
 import { PlanTab } from '@/features/settings/components/PlanTab';
 import { ProfileTab } from '@/features/settings/components/ProfileTab';
 import { CustomerAppLayout } from '@/Layouts/CustomerAppLayout';
+import { usePwaInstall } from '@/hooks/usePwaInstall';
 import type { PageProps } from '@/types';
 import type { ChecklistTemplateItem, ContentFormatValue, PlatformValue } from '@/types/domain';
 
@@ -178,6 +179,7 @@ export default function Index({
     const { url } = usePage<PageProps>();
     const { flash, backupStatus, subscription } = usePage<PageProps>().props;
     const isReadOnly = Boolean(subscription?.isReadOnly);
+    const { canInstall, promptInstall } = usePwaInstall();
 
     const resolveInitialSection = (): SettingsSection => {
         if (typeof window === 'undefined') {
@@ -471,21 +473,21 @@ export default function Index({
                                 <div className="rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg)] p-3.5">
                                     <a
                                         href="/data/export/json"
-                                        className="inline-flex h-8 items-center gap-1.5 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--surface-hover)] px-3 text-[13px] font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
+                                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--surface-hover)] px-3.5 py-2 text-[13px] font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
                                     >
-                                        <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                                        <Download className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                                         <span>Unduh JSON</span>
                                     </a>
                                     <p className="mt-2 text-[12px] text-[var(--text-muted)]">
-                                        Salinan lengkap seluruh akun, pilar, konten, tugas, dan report dalam satu file arsip.
+                                        Salinan lengkap seluruh akun, pilar, template checklist, konten, tugas, dan report dalam satu file arsip.
                                     </p>
                                 </div>
                                 <div className="rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg)] p-3.5">
                                     <a
                                         href="/data/export/csv"
-                                        className="inline-flex h-8 items-center gap-1.5 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--surface-hover)] px-3 text-[13px] font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
+                                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--surface-hover)] px-3.5 py-2 text-[13px] font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
                                     >
-                                        <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                                        <Download className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                                         <span>Unduh CSV</span>
                                     </a>
                                     <p className="mt-2 text-[12px] text-[var(--text-muted)]">
@@ -644,13 +646,63 @@ export default function Index({
                         </section>
                     )}
 
+                    {canInstall && (
+                        <section className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--r-md)] border border-[var(--accent)]/40 bg-[var(--surface)] p-4">
+                            <div>
+                                <h2 className="text-[14px] font-semibold text-[var(--text)]">
+                                    Pasang sebagai aplikasi
+                                </h2>
+                                <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
+                                    Buka Content Planner langsung dari layar utama tanpa bilah browser.
+                                </p>
+                            </div>
+                            <Button
+                                type="button"
+                                variant="primary"
+                                onClick={() => void promptInstall()}
+                                className="min-h-[44px]"
+                            >
+                                <Smartphone className="h-4 w-4" strokeWidth={1.6} />
+                                <span>Pasang aplikasi</span>
+                            </Button>
+                        </section>
+                    )}
+
                     <section className="space-y-2 border-t border-[var(--border)] pt-5 md:hidden">
                         <h2 className="text-[14px] font-semibold text-[var(--text)]">Lainnya</h2>
                         <div className="grid grid-cols-2 gap-2">
-                            <a href="/report" className="glass rounded-[var(--r-md)] px-3 py-2.5 text-[13px] font-medium text-[var(--text)]">Report</a>
-                            <a href="/akun" className="glass rounded-[var(--r-md)] px-3 py-2.5 text-[13px] font-medium text-[var(--text)]">Akun media sosial</a>
-                            <a href="/pilar-konten" className="glass rounded-[var(--r-md)] px-3 py-2.5 text-[13px] font-medium text-[var(--text)]">Pilar konten</a>
-                            <a href="/template" className="glass rounded-[var(--r-md)] px-3 py-2.5 text-[13px] font-medium text-[var(--text)]">Template checklist</a>
+                            <Link
+                                href="/report"
+                                className="glass flex min-h-[44px] items-center rounded-[var(--r-md)] px-3 py-2.5 text-[14px] font-medium text-[var(--text)]"
+                            >
+                                Report
+                            </Link>
+                            <Link
+                                href="/akun"
+                                className="glass flex min-h-[44px] items-center rounded-[var(--r-md)] px-3 py-2.5 text-[14px] font-medium text-[var(--text)]"
+                            >
+                                Akun media sosial
+                            </Link>
+                            <Link
+                                href="/pilar-konten"
+                                className="glass flex min-h-[44px] items-center rounded-[var(--r-md)] px-3 py-2.5 text-[14px] font-medium text-[var(--text)]"
+                            >
+                                Pilar konten
+                            </Link>
+                            <Link
+                                href="/template"
+                                className="glass flex min-h-[44px] items-center rounded-[var(--r-md)] px-3 py-2.5 text-[14px] font-medium text-[var(--text)]"
+                            >
+                                Template checklist
+                            </Link>
+                            {isOwner && subscription?.canManageTeam && (
+                                <Link
+                                    href="/tim"
+                                    className="glass flex min-h-[44px] items-center rounded-[var(--r-md)] px-3 py-2.5 text-[14px] font-medium text-[var(--text)]"
+                                >
+                                    Tim
+                                </Link>
+                            )}
                         </div>
                     </section>
                 </div>

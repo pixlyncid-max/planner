@@ -97,6 +97,16 @@ export default function Index({
     }, [activeStatus]);
 
     useEffect(() => {
+        if (typeof window === 'undefined' || isReadOnly) {
+            return;
+        }
+        if (new URLSearchParams(window.location.search).get('aksi') === 'baru') {
+            setSelectedTask(null);
+            setSlideOpen(true);
+        }
+    }, [isReadOnly]);
+
+    useEffect(() => {
         if (flash?.success) {
             const toggled = flash.toggledTask;
             setToast({

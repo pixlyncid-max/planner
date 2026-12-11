@@ -2,7 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AccountChip } from '@/Components/domain/AccountChip';
-import { MetricChart } from '@/Components/domain/MetricChart';
+import { LazyMetricChart } from '@/Components/domain/LazyMetricChart';
 import type { MetricChartDatum } from '@/Components/domain/MetricChart';
 import { Button } from '@/Components/ui/Button';
 import { EmptyState } from '@/Components/ui/EmptyState';
@@ -76,6 +76,17 @@ export default function Index({
             setToast({ message: flash.error, variant: 'error' });
         }
     }, [flash?.success, flash?.error]);
+
+    useEffect(() => {
+        if (typeof window === 'undefined' || isReadOnly) {
+            return;
+        }
+        if (new URLSearchParams(window.location.search).get('aksi') === 'baru') {
+            setSelectedReport(null);
+            setPrefillContent(null);
+            setSlideOpen(true);
+        }
+    }, [isReadOnly]);
 
     useEffect(() => {
         if (selectedContentId === null) {
@@ -241,7 +252,7 @@ export default function Index({
                     ) : (
                         <>
                             <div className="grid gap-4 lg:grid-cols-2">
-                                <MetricChart
+                                <LazyMetricChart
                                     title="Tren jangkauan dan tayangan"
                                     data={trendData}
                                     xKey="date"
@@ -252,7 +263,7 @@ export default function Index({
                                     ]}
                                 />
 
-                                <MetricChart
+                                <LazyMetricChart
                                     title="Interaksi per hari"
                                     data={trendData}
                                     xKey="date"
@@ -260,7 +271,7 @@ export default function Index({
                                     series={[{ key: 'interactions', label: 'Interaksi' }]}
                                 />
 
-                                <MetricChart
+                                <LazyMetricChart
                                     title="Performa per pilar (rata-rata engagement %)"
                                     data={pillarData}
                                     xKey="name"
@@ -269,7 +280,7 @@ export default function Index({
                                 />
 
                                 {activeAccountId === null && (
-                                    <MetricChart
+                                    <LazyMetricChart
                                         title="Perbandingan akun (rata-rata engagement %)"
                                         data={accountComparison}
                                         xKey="name"
