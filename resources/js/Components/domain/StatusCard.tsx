@@ -56,7 +56,7 @@ export function StatusCard({
                 <PixelIcon name={STATUS_ICON_MAP[status]} size={32} />
             </div>
 
-            <div className="mt-3 flex items-baseline justify-between gap-2">
+            <div className="mt-3 flex flex-col items-start gap-0.5">
                 <span className="tabular-nums text-[28px] leading-8 font-semibold text-[var(--text)]">
                     {count}
                 </span>

@@ -45,7 +45,7 @@ export function StatusDistributionCard({
                 {summary.items.map((item) => (
                     <div
                         key={item.status}
-                        className="w-[44vw] shrink-0 snap-start md:w-auto"
+                        className="w-[38vw] min-w-[138px] shrink-0 snap-start md:w-auto md:min-w-0"
                     >
                         <StatusCard
                             status={item.status as ContentStatusValue}

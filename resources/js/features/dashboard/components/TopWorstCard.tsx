@@ -2,8 +2,8 @@ import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { AccountChip } from '@/Components/domain/AccountChip';
 import { PixelIcon } from '@/Components/pixel/PixelIcon';
+import { Button } from '@/Components/ui/Button';
 import { Dropdown } from '@/Components/ui/Dropdown';
-import { EmptyState } from '@/Components/ui/EmptyState';
 import { GlassCard } from '@/Components/ui/GlassCard';
 import { Segmented } from '@/Components/ui/Segmented';
 
@@ -63,12 +63,23 @@ function RankingList({
             </h3>
 
             {rows.length === 0 ? (
-                <EmptyState
-                    pose="mascot-chart"
-                    message="Belum ada data performa. Isi report pertama untuk melihat peringkat."
-                    actionLabel="Isi report pertama"
-                    onAction={() => router.get('/report')}
-                />
+                <div className="flex min-h-[240px] flex-col items-center justify-center px-4 py-8 text-center">
+                    <PixelIcon
+                        name={tone === 'best' ? 'rank-best' : 'rank-worst'}
+                        size={64}
+                        className="mb-4"
+                    />
+                    <p className="max-w-xs text-[14px] leading-[22px] text-[var(--text-muted)]">
+                        Belum ada data performa. Isi report pertama untuk melihat peringkat.
+                    </p>
+                    <Button
+                        variant="primary"
+                        onClick={() => router.get('/report')}
+                        className="mt-4"
+                    >
+                        Isi report pertama
+                    </Button>
+                </div>
             ) : (
                 <ul className="mt-3 divide-y divide-[var(--border)]">
                     {rows.map((row, index) => {
