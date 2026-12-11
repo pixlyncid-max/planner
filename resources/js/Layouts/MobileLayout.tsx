@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import {
     AtSign,
     Bell,
@@ -11,14 +11,19 @@ import {
     LayoutList,
     ListChecks,
     ListPlus,
+    LogOut,
     Plus,
     Settings,
+    Smartphone,
     Users,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccountFilter } from '@/Components/domain/AccountFilter';
+import { EffectsSwitch } from '@/Components/domain/EffectsSwitch';
+import { ThemeSwitch } from '@/Components/domain/ThemeSwitch';
 import { PixelIcon } from '@/Components/pixel/PixelIcon';
 import { BottomSheet } from '@/Components/ui/BottomSheet';
+import type { PageProps } from '@/types';
 import type { SidebarAccount } from '@/types/domain';
 
 export interface MobileLayoutTopBarProps {
@@ -38,10 +43,43 @@ export function MobileTopBar({
     unreadCount,
     buildHref,
 }: MobileLayoutTopBarProps) {
+    const { auth, androidApp } = usePage<PageProps>().props;
+    const [profileOpen, setProfileOpen] = useState(false);
+    const profileRef = useRef<HTMLDivElement | null>(null);
+
+    const initials = (auth.user?.name ?? 'U')
+        .split(' ')
+        .map((part) => part[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase();
+
+    useEffect(() => {
+        if (!profileOpen) {
+            return;
+        }
+        const handleOutside = (event: MouseEvent) => {
+            if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+                setProfileOpen(false);
+            }
+        };
+        const handleKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setProfileOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleOutside);
+        document.addEventListener('keydown', handleKey);
+        return () => {
+            document.removeEventListener('mousedown', handleOutside);
+            document.removeEventListener('keydown', handleKey);
+        };
+    }, [profileOpen]);
+
     return (
         <header className="glass--strong sticky top-0 z-30 flex h-14 items-center justify-between gap-2 rounded-none border-x-0 border-t-0 px-3 md:hidden">
             <div className="flex min-w-0 items-center gap-2">
-                <Link href={buildHref('/dashboard')} aria-label="Dashboard">
+                <Link href={buildHref('/dashboard')} aria-label="Dashboard" className="shrink-0">
                     <PixelIcon name="logo-calendar" size={24} />
                 </Link>
                 <h1 className="truncate text-[16px] font-semibold text-[var(--text)]">
@@ -49,26 +87,110 @@ export function MobileTopBar({
                 </h1>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1">
                 {showAccountFilter && (
                     <AccountFilter
                         accounts={accounts}
                         activeAccountId={activeAccountId}
+                        className="!min-w-0 max-w-[136px]"
                     />
                 )}
                 <Link
                     href="/pemberitahuan"
                     aria-label="Pemberitahuan"
-                    className="relative inline-flex h-10 w-10 items-center justify-center rounded-[var(--r-md)] text-[var(--text)] hover:bg-[var(--surface-hover)]"
+                    className="relative inline-flex h-11 w-11 items-center justify-center rounded-[var(--r-md)] text-[var(--text)] hover:bg-[var(--surface-hover)]"
                 >
                     <Bell className="h-5 w-5" strokeWidth={1.6} />
                     {unreadCount > 0 && (
                         <span
-                            className="absolute top-2 right-2 h-2 w-2 rounded-full bg-[var(--accent)]"
+                            className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-[var(--accent)]"
                             aria-label={`${unreadCount} belum dibaca`}
                         />
                     )}
                 </Link>
+
+                <div ref={profileRef} className="relative">
+                    <button
+                        type="button"
+                        aria-label="Menu profil"
+                        aria-expanded={profileOpen}
+                        onClick={() => setProfileOpen((prev) => !prev)}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--r-md)] hover:bg-[var(--surface-hover)]"
+                    >
+                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--surface-active)] text-[11px] font-semibold text-[var(--accent)]">
+                            {initials}
+                        </span>
+                    </button>
+
+                    {profileOpen && (
+                        <div
+                            role="menu"
+                            className="glass--strong absolute right-0 z-40 mt-1.5 w-[236px] rounded-[var(--r-lg)] p-2 shadow-[var(--shadow-floating)]"
+                        >
+                            <div className="border-b border-[var(--border)] px-2 pb-2">
+                                <p className="truncate text-[13px] font-medium text-[var(--text)]">
+                                    {auth.user?.name}
+                                </p>
+                                <p className="truncate text-[12px] text-[var(--text-muted)]">
+                                    {auth.user?.email}
+                                </p>
+                            </div>
+
+                            <div className="border-b border-[var(--border)] py-2">
+                                <p className="mb-1 px-2 text-[11px] font-medium text-[var(--text-muted)]">
+                                    Tema
+                                </p>
+                                <ThemeSwitch variant="menu" />
+                            </div>
+
+                            <div className="border-b border-[var(--border)] py-2">
+                                <p className="mb-1.5 px-2 text-[11px] font-medium text-[var(--text-muted)]">
+                                    Efek visual
+                                </p>
+                                <div className="px-2">
+                                    <EffectsSwitch className="w-full justify-between" />
+                                </div>
+                            </div>
+
+                            <div className="space-y-0.5 pt-1.5">
+                                {androidApp?.available ? (
+                                    <a
+                                        href={androidApp.downloadUrl}
+                                        role="menuitem"
+                                        onClick={() => setProfileOpen(false)}
+                                        className="flex min-h-[44px] w-full items-center gap-2 rounded-[var(--r-sm)] px-2.5 text-left text-[13px] font-medium text-[var(--accent)] hover:bg-[var(--surface-hover)]"
+                                    >
+                                        <Smartphone className="h-4 w-4 shrink-0" strokeWidth={1.6} />
+                                        <span>Download Aplikasi Android</span>
+                                    </a>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        role="menuitem"
+                                        disabled
+                                        className="flex min-h-[44px] w-full cursor-not-allowed items-center justify-between gap-2 rounded-[var(--r-sm)] px-2.5 text-left text-[13px] text-[var(--text-faint)] opacity-75"
+                                    >
+                                        <span className="inline-flex items-center gap-2">
+                                            <Smartphone className="h-4 w-4 shrink-0" strokeWidth={1.6} />
+                                            <span>Download Aplikasi</span>
+                                        </span>
+                                        <span className="text-[10px]">Segera</span>
+                                    </button>
+                                )}
+
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => router.post('/logout')}
+                                    className="flex min-h-[44px] w-full items-center gap-2 rounded-[var(--r-sm)] px-2.5 text-left text-[13px] font-medium text-[var(--danger)] hover:bg-[var(--surface-hover)]"
+                                >
+                                    <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.6} />
+                                    <span>Keluar</span>
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
             </div>
         </header>
     );
