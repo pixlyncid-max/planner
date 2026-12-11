@@ -44,7 +44,8 @@ class UserController extends Controller
             $pattern = '%'.$search.'%';
             $query->where(function ($q) use ($pattern): void {
                 $q->where('name', 'like', $pattern)
-                    ->orWhere('email', 'like', $pattern);
+                    ->orWhere('email', 'like', $pattern)
+                    ->orWhere('username', 'like', $pattern);
             });
         }
 

@@ -18,6 +18,7 @@ export function AddMemberModal({ isOpen, onClose }: AddMemberModalProps) {
 
     const form = useForm({
         name: '',
+        username: '',
         email: '',
         password: '',
     });
@@ -66,6 +67,19 @@ export function AddMemberModal({ isOpen, onClose }: AddMemberModalProps) {
                     onChange={(e) => form.setData('name', e.target.value)}
                     error={form.errors.name}
                     placeholder="Contoh: Rina Sari"
+                />
+
+                <Input
+                    label="Username (opsional)"
+                    value={form.data.username}
+                    onChange={(e) =>
+                        form.setData(
+                            'username',
+                            e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, ''),
+                        )
+                    }
+                    error={form.errors.username}
+                    placeholder="Otomatis dari email jika kosong"
                 />
 
                 <Input

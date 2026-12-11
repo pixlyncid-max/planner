@@ -3,13 +3,17 @@
 namespace Tests\Feature;
 
 use App\Enums\BillingCycle;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
 use App\Enums\RegistrationTokenStatus;
 use App\Enums\Role;
 use App\Features\Auth\Actions\CheckRedeemCode;
 use App\Features\Auth\Actions\RedeemRegistrationToken;
 use App\Models\ActivityLog;
 use App\Models\AppSetting;
+use App\Models\Payment;
 use App\Models\Plan;
+use App\Models\PlanPrice;
 use App\Models\RegistrationToken;
 use App\Models\SubscriptionPeriod;
 use App\Models\User;
@@ -271,5 +275,66 @@ class RegistrationTokenTest extends TestCase
         $this->actingAs($admin)
             ->post("/admin/tokens/{$tokens[1]->id}/revoke", ['reason' => 'Coba'])
             ->assertSessionHasErrors('token');
+    }
+
+    public function test_token_payment_lifecycle_from_creation_to_redeem_and_revoke(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $plan = Plan::query()->where('code', 'pro')->first() ?? Plan::factory()->create(['code' => 'pro', 'name' => 'Pro']);
+        PlanPrice::query()->updateOrCreate(
+            ['plan_id' => $plan->id, 'billing_cycle' => BillingCycle::Monthly->value],
+            ['price' => 149000, 'member_pack_price' => 50000, 'is_active' => true],
+        );
+
+        // Create 2 tokens with payment recorded upfront
+        $this->actingAs($admin)
+            ->post('/admin/tokens', [
+                'plan_id' => $plan->id,
+                'billing_cycle' => BillingCycle::Monthly->value,
+                'quantity' => 1,
+                'token_count' => 2,
+                'label' => 'Prepaid Batch',
+                'record_payment' => true,
+                'payment_method' => PaymentMethod::Transfer->value,
+                'paid_at' => now()->toDateString(),
+            ])->assertRedirect();
+
+        $tokens = RegistrationToken::query()->where('label', 'Prepaid Batch')->orderBy('id')->get();
+        $this->assertCount(2, $tokens);
+
+        $payment0 = Payment::query()->where('registration_token_id', $tokens[0]->id)->firstOrFail();
+        $this->assertNull($payment0->workspace_id);
+        $this->assertSame(149000, $payment0->total_amount);
+        $this->assertSame(PaymentStatus::Paid, $payment0->status);
+
+        // Redeem token 0 as guest: links workspace_id to payment and period
+        $this->post('/logout');
+        $this->post('/daftar/cek-kode', ['code' => $tokens[0]->code])->assertRedirect();
+        $this->post('/daftar', [
+            'name' => 'Prepaid User',
+            'username' => 'prepaid.user',
+            'email' => 'prepaid@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'terms_accepted' => '1',
+        ])->assertRedirect('/dashboard');
+
+        $user = User::query()->where('email', 'prepaid@example.com')->firstOrFail();
+        $this->assertSame($user->workspace_id, $payment0->fresh()->workspace_id);
+        $this->assertDatabaseHas('subscription_periods', [
+            'workspace_id' => $user->workspace_id,
+            'payment_id' => $payment0->id,
+        ]);
+
+        // Revoke token 1 with void_payment=true: voids its pre-recorded payment
+        $this->actingAs($admin)
+            ->post("/admin/tokens/{$tokens[1]->id}/revoke", [
+                'reason' => 'Refund pembeli',
+                'void_payment' => true,
+            ])->assertRedirect();
+
+        $payment1 = Payment::query()->where('registration_token_id', $tokens[1]->id)->firstOrFail();
+        $this->assertSame(PaymentStatus::Void, $payment1->status);
+        $this->assertSame('Token dicabut: Refund pembeli', $payment1->void_reason);
     }
 }

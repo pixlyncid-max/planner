@@ -49,6 +49,7 @@ export interface AdminCustomerItem {
     id: number;
     workspaceId: number | null;
     name: string;
+    username?: string;
     email: string;
     planId: number | null;
     planCode: 'starter' | 'pro';

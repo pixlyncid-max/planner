@@ -31,10 +31,14 @@ class AddTeamMember
             ]);
         }
 
+        $username = isset($attributes['username']) && trim((string) $attributes['username']) !== ''
+            ? mb_strtolower(trim((string) $attributes['username']))
+            : $this->usernameGenerator->fromEmail($attributes['email']);
+
         $member = User::create([
             'workspace_id' => $workspace->id,
             'name' => $attributes['name'],
-            'username' => $this->usernameGenerator->fromEmail($attributes['email']),
+            'username' => $username,
             'email' => $attributes['email'],
             'password' => $attributes['password'],
             'role' => Role::Member,

@@ -2,6 +2,7 @@
 
 namespace App\Features\Admin\Tokens\Controllers;
 
+use App\Enums\PaymentMethod;
 use App\Enums\RegistrationTokenStatus;
 use App\Features\Admin\Plans\Resources\AdminPlanResource;
 use App\Features\Admin\Tokens\Actions\GenerateTokens;
@@ -27,7 +28,7 @@ class TokenController extends Controller
         $today = now()->toDateString();
 
         $query = RegistrationToken::query()
-            ->with(['plan', 'redeemedByUser'])
+            ->with(['plan', 'redeemedByUser', 'payment'])
             ->orderByDesc('id');
 
         if ($statusFilter === 'available') {
@@ -86,6 +87,10 @@ class TokenController extends Controller
                 'revoked' => (int) ($summaryRow->revoked_count ?? 0),
             ],
             'plans' => AdminPlanResource::collection($plans)->resolve($request),
+            'methods' => collect(PaymentMethod::cases())->map(fn (PaymentMethod $m) => [
+                'value' => $m->value,
+                'label' => $m->label(),
+            ])->all(),
             'createdBatch' => is_string($createdBatchRef) && $createdTokens !== [] ? [
                 'batchRef' => $createdBatchRef,
                 'tokens' => $createdTokens,
@@ -114,7 +119,12 @@ class TokenController extends Controller
         $admin = $request->user();
         abort_if($admin === null, 403);
 
-        $action->handle($token, $admin, (string) $request->validated('reason'));
+        $action->handle(
+            $token,
+            $admin,
+            (string) $request->validated('reason'),
+            (bool) $request->validated('void_payment', false),
+        );
 
         return back()->with('success', 'Token dicabut.');
     }

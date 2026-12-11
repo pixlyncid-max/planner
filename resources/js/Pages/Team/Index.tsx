@@ -3,6 +3,7 @@ import { KeyRound, Pencil, Plus, Trash2, UserCheck, UserX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/Components/ui/Button';
 import { EmptyState } from '@/Components/ui/EmptyState';
+import { GlassCard } from '@/Components/ui/GlassCard';
 import { ProgressBar } from '@/Components/ui/ProgressBar';
 import { Toast } from '@/Components/ui/Toast';
 import type { ToastVariant } from '@/Components/ui/Toast';
@@ -60,7 +61,7 @@ export default function Index({ members, quota, adminContact }: TeamIndexProps) 
                 }
             >
                 <div className="max-w-4xl space-y-5">
-                    <div className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
+                    <GlassCard className="p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <p className="text-[13px] text-[var(--text)] tabular-nums">
                                 <span className="font-semibold">
@@ -88,7 +89,7 @@ export default function Index({ members, quota, adminContact }: TeamIndexProps) 
                                 )}
                             </div>
                         )}
-                    </div>
+                    </GlassCard>
 
                     {members.length === 0 ? (
                         <div className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)]">

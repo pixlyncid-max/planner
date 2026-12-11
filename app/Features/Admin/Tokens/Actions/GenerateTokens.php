@@ -3,11 +3,16 @@
 namespace App\Features\Admin\Tokens\Actions;
 
 use App\Enums\BillingCycle;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
 use App\Enums\RegistrationTokenStatus;
+use App\Models\Payment;
 use App\Models\Plan;
+use App\Models\PlanPrice;
 use App\Models\RegistrationToken;
 use App\Models\User;
 use App\Support\ActivityLogger;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -21,7 +26,7 @@ class GenerateTokens
     ) {}
 
     /**
-     * @param  array{plan_id: int, billing_cycle: string, quantity: int, extra_member_packs?: int, token_count: int, label?: string|null, valid_until?: string|null}  $data
+     * @param  array{plan_id: int, billing_cycle: string, quantity: int, extra_member_packs?: int, token_count: int, label?: string|null, valid_until?: string|null, record_payment?: bool, payment_method?: string|null, paid_at?: string|null}  $data
      * @return array{batch_ref: string, tokens: Collection<int, RegistrationToken>}
      */
     public function handle(User $admin, array $data): array
@@ -35,6 +40,21 @@ class GenerateTokens
         $label = isset($data['label']) && trim((string) $data['label']) !== '' ? trim((string) $data['label']) : null;
         $validUntil = isset($data['valid_until']) && $data['valid_until'] !== '' ? (string) $data['valid_until'] : null;
         $batchRef = 'B-'.now()->format('YmdHis').'-'.Str::upper(Str::random(4));
+        $recordPayment = (bool) ($data['record_payment'] ?? false);
+        $paymentMethod = $recordPayment ? PaymentMethod::from((string) $data['payment_method']) : null;
+        $paidAt = $recordPayment && isset($data['paid_at']) && $data['paid_at'] !== ''
+            ? CarbonImmutable::parse((string) $data['paid_at'])
+            : now();
+
+        $planPrice = $recordPayment
+            ? PlanPrice::query()
+                ->where('plan_id', $plan->id)
+                ->where('billing_cycle', $billingCycle->value)
+                ->first()
+            : null;
+        $baseAmount = ($planPrice?->price ?? 0) * $quantity;
+        $memberAmount = ($planPrice?->member_pack_price ?? 0) * $quantity * $extraMemberPacks;
+        $totalAmount = $baseAmount + $memberAmount;
 
         $tokens = DB::transaction(function () use (
             $admin,
@@ -47,13 +67,19 @@ class GenerateTokens
             $label,
             $validUntil,
             $batchRef,
+            $recordPayment,
+            $paymentMethod,
+            $paidAt,
+            $baseAmount,
+            $memberAmount,
+            $totalAmount,
         ): Collection {
             $created = collect();
 
             for ($i = 0; $i < $tokenCount; $i++) {
                 $code = $this->generateUniqueCode();
 
-                $created->push(RegistrationToken::create([
+                $token = RegistrationToken::create([
                     'code' => $code,
                     'plan_id' => $plan->id,
                     'billing_cycle' => $billingCycle,
@@ -65,7 +91,31 @@ class GenerateTokens
                     'valid_until' => $validUntil,
                     'status' => RegistrationTokenStatus::Available,
                     'created_by' => $admin->id,
-                ]));
+                ]);
+
+                if ($recordPayment && $paymentMethod !== null) {
+                    Payment::create([
+                        'workspace_id' => null,
+                        'plan_id' => $plan->id,
+                        'billing_cycle' => $billingCycle,
+                        'quantity' => $quantity,
+                        'months' => $months,
+                        'base_amount' => $baseAmount,
+                        'member_packs' => $extraMemberPacks,
+                        'member_amount' => $memberAmount,
+                        'discount_amount' => 0,
+                        'registration_token_id' => $token->id,
+                        'total_amount' => $totalAmount,
+                        'is_complimentary' => false,
+                        'method' => $paymentMethod,
+                        'paid_at' => $paidAt,
+                        'status' => PaymentStatus::Paid,
+                        'note' => $label ? "Token {$token->code} ({$label})" : "Token {$token->code}",
+                        'recorded_by' => $admin->id,
+                    ]);
+                }
+
+                $created->push($token);
             }
 
             $this->activityLogger->log(

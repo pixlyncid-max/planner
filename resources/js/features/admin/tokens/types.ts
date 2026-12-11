@@ -25,6 +25,8 @@ export interface AdminTokenItem {
         email: string;
     } | null;
     revokeReason: string | null;
+    hasPaidPayment: boolean;
+    paymentTotal: number | null;
     shareMessage: string;
 }
 

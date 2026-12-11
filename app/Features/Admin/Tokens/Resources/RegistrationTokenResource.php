@@ -2,6 +2,7 @@
 
 namespace App\Features\Admin\Tokens\Resources;
 
+use App\Enums\PaymentStatus;
 use App\Enums\RegistrationTokenStatus;
 use App\Models\RegistrationToken;
 use Carbon\CarbonInterface;
@@ -62,6 +63,8 @@ class RegistrationTokenResource extends JsonResource
                 'email' => $this->redeemedByUser->email,
             ] : null,
             'revokeReason' => $this->revoke_reason,
+            'hasPaidPayment' => $this->payment !== null && $this->payment->status === PaymentStatus::Paid,
+            'paymentTotal' => $this->payment?->total_amount,
             'shareMessage' => "Kode redeem Content Planner Anda: {$this->code}. Paket {$planName} {$cycleLabel} ({$this->months} bulan). Daftar di {$registerUrl}",
         ];
     }

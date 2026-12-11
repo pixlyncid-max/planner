@@ -24,6 +24,7 @@ class AdminUserResource extends JsonResource
             'id' => $this->id,
             'workspaceId' => $workspace?->id,
             'name' => $this->name,
+            'username' => $this->username,
             'email' => $this->email,
             'planId' => $workspace?->plan_id,
             'planCode' => $workspace?->plan?->code?->value ?? 'starter',

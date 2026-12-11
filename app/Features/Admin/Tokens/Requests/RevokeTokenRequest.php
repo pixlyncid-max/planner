@@ -18,6 +18,7 @@ class RevokeTokenRequest extends FormRequest
     {
         return [
             'reason' => ['required', 'string', 'max:255'],
+            'void_payment' => ['nullable', 'boolean'],
         ];
     }
 

@@ -58,7 +58,7 @@ const NAV_ITEMS: NavItem[] = [
     { href: '/akun', label: 'Akun media sosial', Icon: AtSign, matchPrefix: '/akun', group: 'kelola' },
     { href: '/pilar-konten', label: 'Pilar konten', Icon: Layers, matchPrefix: '/pilar-konten', group: 'kelola' },
     { href: '/template', label: 'Template checklist', Icon: ListChecks, matchPrefix: '/template', group: 'kelola' },
-    { href: '/tim', label: 'Tim', Icon: Users, matchPrefix: '/tim', group: 'lainnya', hidden: true },
+    { href: '/tim', label: 'Tim', Icon: Users, matchPrefix: '/tim', group: 'lainnya' },
     { href: '/pengaturan', label: 'Pengaturan', Icon: Settings, matchPrefix: '/pengaturan', group: 'lainnya' },
 ];
 
@@ -196,7 +196,15 @@ export function CustomerAppLayout({
 
                 <nav aria-label="Menu utama" className="space-y-4">
                     {NAV_GROUPS.map((group) => {
-                        const items = NAV_ITEMS.filter((item) => item.group === group.key && !item.hidden);
+                        const items = NAV_ITEMS.filter((item) => {
+                            if (item.group !== group.key || item.hidden) {
+                                return false;
+                            }
+                            if (item.href === '/tim') {
+                                return Boolean(subscription?.canManageTeam);
+                            }
+                            return true;
+                        });
                         if (items.length === 0) {
                             return null;
                         }

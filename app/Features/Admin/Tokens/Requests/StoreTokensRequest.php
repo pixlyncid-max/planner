@@ -3,6 +3,7 @@
 namespace App\Features\Admin\Tokens\Requests;
 
 use App\Enums\BillingCycle;
+use App\Enums\PaymentMethod;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -26,6 +27,9 @@ class StoreTokensRequest extends FormRequest
             'token_count' => ['required', 'integer', 'min:1', 'max:100'],
             'label' => ['nullable', 'string', 'max:120'],
             'valid_until' => ['nullable', 'date', 'after_or_equal:today'],
+            'record_payment' => ['nullable', 'boolean'],
+            'payment_method' => ['required_if:record_payment,true,1', 'nullable', Rule::enum(PaymentMethod::class)],
+            'paid_at' => ['nullable', 'date'],
         ];
     }
 

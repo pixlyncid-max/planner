@@ -8,7 +8,7 @@ import { Input } from '@/Components/ui/Input';
 import { Modal } from '@/Components/ui/Modal';
 import { Select } from '@/Components/ui/Select';
 import type { AdminTokenItem, EffectiveTokenStatus, TokenStats } from '@/features/admin/tokens/types';
-import type { AdminPlanItem } from '@/features/admin/types/admin';
+import type { AdminPlanItem, PaymentMethodOption } from '@/features/admin/types/admin';
 import { AdminLayout } from '@/Layouts/AdminLayout';
 
 interface TokensIndexProps {
@@ -16,6 +16,7 @@ interface TokensIndexProps {
     filters: { status: string; q: string };
     stats: TokenStats;
     plans: AdminPlanItem[];
+    methods: PaymentMethodOption[];
     createdBatch: {
         batchRef: string;
         tokens: AdminTokenItem[];
@@ -34,6 +35,7 @@ export default function Index({
     filters,
     stats,
     plans,
+    methods,
     createdBatch,
 }: TokensIndexProps) {
     const [search, setSearch] = useState(filters.q);
@@ -52,10 +54,14 @@ export default function Index({
         token_count: 1,
         label: '',
         valid_until: '',
+        record_payment: false,
+        payment_method: methods[0]?.value ?? 'transfer',
+        paid_at: new Date().toISOString().slice(0, 10),
     });
 
     const revokeForm = useForm({
         reason: '',
+        void_payment: true,
     });
 
     useEffect(() => {
@@ -81,6 +87,14 @@ export default function Index({
     }, [search, statusFilter, filters.q, filters.status]);
 
     const selectedPlan = plans.find((p) => p.id === Number(createForm.data.plan_id));
+    const selectedPrice = selectedPlan?.prices.find(
+        (pr) => pr.billingCycle === createForm.data.billing_cycle,
+    );
+    const perTokenTotal =
+        (selectedPrice?.price ?? 0) * createForm.data.quantity +
+        (selectedPrice?.memberPackPrice ?? 0) *
+            createForm.data.quantity *
+            createForm.data.extra_member_packs;
 
     const handleCopy = async (text: string, tag: string) => {
         try {
@@ -358,6 +372,51 @@ export default function Index({
                         onChange={(e) => createForm.setData('label', e.target.value)}
                         error={createForm.errors.label}
                     />
+                    <div className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-3 space-y-3">
+                        <label className="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--text)]">
+                            <input
+                                type="checkbox"
+                                checked={createForm.data.record_payment}
+                                onChange={(e) => createForm.setData('record_payment', e.target.checked)}
+                                className="h-4 w-4 rounded border-[var(--border)] accent-[var(--accent)]"
+                            />
+                            <span>Catat pembayaran sekaligus</span>
+                        </label>
+                        {createForm.data.record_payment && (
+                            <div className="space-y-3 border-t border-[var(--border)] pt-3">
+                                <div className="grid grid-cols-2 gap-3">
+                                    <Select
+                                        id="tok-method"
+                                        label="Metode pembayaran"
+                                        value={createForm.data.payment_method}
+                                        onChange={(e) =>
+                                            createForm.setData(
+                                                'payment_method',
+                                                e.target.value as PaymentMethodOption['value'],
+                                            )
+                                        }
+                                        options={methods.map((m) => ({
+                                            value: m.value,
+                                            label: m.label,
+                                        }))}
+                                    />
+                                    <Input
+                                        id="tok-paid-at"
+                                        type="date"
+                                        label="Tanggal bayar"
+                                        value={createForm.data.paid_at}
+                                        onChange={(e) => createForm.setData('paid_at', e.target.value)}
+                                    />
+                                </div>
+                                <p className="text-[12px] text-[var(--text-muted)] tabular-nums">
+                                    Nominal per token: <strong className="text-[var(--text)]">Rp {perTokenTotal.toLocaleString('id-ID')}</strong>
+                                    {createForm.data.token_count > 1 && (
+                                        <> · Total {createForm.data.token_count} token: <strong className="text-[var(--text)]">Rp {(perTokenTotal * createForm.data.token_count).toLocaleString('id-ID')}</strong></>
+                                    )}
+                                </p>
+                            </div>
+                        )}
+                    </div>
                     <div className="flex justify-end gap-2 pt-2">
                         <Button variant="ghost" onClick={() => setCreateOpen(false)}>
                             Batal
@@ -383,6 +442,20 @@ export default function Index({
                         onChange={(e) => revokeForm.setData('reason', e.target.value)}
                         error={revokeForm.errors.reason}
                     />
+                    {revokeTarget?.hasPaidPayment && (
+                        <label className="flex items-start gap-2 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-3 text-[13px] text-[var(--text)]">
+                            <input
+                                type="checkbox"
+                                checked={revokeForm.data.void_payment}
+                                onChange={(e) => revokeForm.setData('void_payment', e.target.checked)}
+                                className="mt-0.5 h-4 w-4 rounded border-[var(--border)] accent-[var(--accent)]"
+                            />
+                            <span>
+                                Batalkan pembayaran terkait juga (Rp{' '}
+                                {(revokeTarget.paymentTotal ?? 0).toLocaleString('id-ID')})
+                            </span>
+                        </label>
+                    )}
                     <div className="flex justify-end gap-2">
                         <Button variant="ghost" onClick={() => setRevokeTarget(null)}>
                             Batal
