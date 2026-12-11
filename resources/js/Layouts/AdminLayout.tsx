@@ -17,6 +17,7 @@ interface AdminNavTab {
 
 const ADMIN_TABS: AdminNavTab[] = [
     { key: 'users', label: 'Pengguna', href: '/admin/users' },
+    { key: 'tokens', label: 'Token', href: '/admin/tokens' },
     { key: 'payments', label: 'Pembayaran', href: '/admin/payments' },
     { key: 'plans', label: 'Paket dan harga', href: '/admin/plans' },
     { key: 'coupons', label: 'Kupon', href: '/admin/coupons' },

@@ -1,5 +1,6 @@
 export type AdminTabKey =
     | 'users'
+    | 'tokens'
     | 'payments'
     | 'plans'
     | 'coupons'

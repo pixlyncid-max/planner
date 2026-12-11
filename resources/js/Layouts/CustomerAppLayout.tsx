@@ -54,9 +54,9 @@ const NAV_ITEMS: NavItem[] = [
     { href: '/calendar', label: 'Calendar', Icon: Calendar, matchPrefix: '/calendar', group: 'utama' },
     { href: '/tugas', label: 'Checklist To Do', Icon: CheckSquare, matchPrefix: '/tugas', group: 'utama' },
     { href: '/report', label: 'Report', Icon: BarChart3, matchPrefix: '/report', group: 'utama' },
-    { href: '/pengaturan?bagian=akun', label: 'Akun media sosial', Icon: AtSign, matchPrefix: '/pengaturan', bagian: 'akun', group: 'kelola' },
-    { href: '/pengaturan?bagian=pilar', label: 'Pilar konten', Icon: Layers, matchPrefix: '/pengaturan', bagian: 'pilar', group: 'kelola' },
-    { href: '/pengaturan?bagian=template', label: 'Template checklist', Icon: ListChecks, matchPrefix: '/pengaturan', bagian: 'template', group: 'kelola' },
+    { href: '/akun', label: 'Akun media sosial', Icon: AtSign, matchPrefix: '/akun', group: 'kelola' },
+    { href: '/pilar-konten', label: 'Pilar konten', Icon: Layers, matchPrefix: '/pilar-konten', group: 'kelola' },
+    { href: '/template', label: 'Template checklist', Icon: ListChecks, matchPrefix: '/template', group: 'kelola' },
     { href: '/tim', label: 'Tim', Icon: Users, matchPrefix: '/tim', group: 'lainnya', hidden: true },
     { href: '/pengaturan', label: 'Pengaturan', Icon: Settings, matchPrefix: '/pengaturan', group: 'lainnya' },
 ];

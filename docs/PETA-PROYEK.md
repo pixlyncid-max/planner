@@ -6,6 +6,8 @@ Panduan cepat mencari lokasi kode berdasarkan fitur (dalam bahasa sehari-hari).
 
 | Yang ingin diubah | Buka file / folder ini |
 |---|---|
+| Masuk, daftar kode redeem, & lupa kata sandi | `app/Features/Auth/`, `resources/js/features/auth/`, `resources/js/Pages/Auth/` |
+| Token pendaftaran di admin (buat, cabut, ekspor CSV) | `app/Features/Admin/Tokens/`, `resources/js/features/admin/tokens/`, `resources/js/Pages/Admin/Tokens/Index.tsx` |
 | Batas paket (maksimal akun, konten, kuota anggota) | `app/Support/PlanLimits.php` |
 | Status langganan (Aktif, Akan habis, Masa tenggang, Habis, Nonaktif) | `app/Support/SubscriptionState.php` |
 | Penolakan aksi saat paket habis (mode baca saja) | `app/Http/Middleware/EnsureActiveSubscription.php` |
@@ -20,7 +22,7 @@ Panduan cepat mencari lokasi kode berdasarkan fitur (dalam bahasa sehari-hari).
 | Rumus *engagement rate* | `app/Features/Reports/Actions/CalculateEngagementRate.php` |
 | Halaman Report & grafik performa | `app/Features/Reports/`, `resources/js/features/reports/`, dan `resources/js/Pages/Reports/Index.tsx` |
 | Halaman Checklist To Do & penanda terlambat | `app/Features/Tasks/`, `resources/js/features/tasks/`, dan `resources/js/Pages/Tasks/Index.tsx` |
-| Pengelolaan akun media sosial & pilar konten | `app/Features/Accounts/`, `app/Features/Pillars/`, `resources/js/features/accounts/`, dan `resources/js/features/pillars/` |
+| Pengelolaan akun media sosial, pilar konten, & template checklist | `app/Features/Accounts/`, `app/Features/Pillars/`, `app/Features/ChecklistTemplates/`, `resources/js/Pages/{Accounts,Pillars,ChecklistTemplates}/` |
 | Halaman Tim (kuota & tambah/reset anggota Pro) | `app/Features/Team/`, `resources/js/features/team/`, dan `resources/js/Pages/Team/Index.tsx` |
 | Teks & jadwal pemberitahuan masa aktif | `app/Console/Commands/SendSubscriptionNotifications.php` dan `app/Features/Notifications/` |
 | Pengumuman admin & banner pengumuman penting | `app/Features/Admin/Announcements/`, `app/Features/Notifications/Queries/ActiveAnnouncementsForUser.php` |

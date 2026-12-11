@@ -55,6 +55,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user ? [
                     'id' => $user->id,
                     'name' => $user->name,
+                    'username' => $user->username,
                     'email' => $user->email,
                     'role' => $user->role->value,
                     'themePreference' => $user->theme_preference?->value ?? 'system',
@@ -172,6 +173,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
+                'status' => fn () => $request->session()->get('status'),
                 'deletedContentId' => fn () => $request->session()->get('deleted_content_id'),
                 'toggledTask' => fn () => $request->session()->get('toggled_task'),
             ],

@@ -16,7 +16,7 @@ class ProfileController extends Controller
 {
     public function update(UpdateProfileRequest $request, UpdateProfile $action): RedirectResponse
     {
-        $action->handle($request->user(), $request->validated('name'));
+        $action->handle($request->user(), $request->validated());
 
         return back()->with('success', 'Profil diperbarui');
     }

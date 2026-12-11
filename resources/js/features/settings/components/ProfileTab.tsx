@@ -13,6 +13,8 @@ export function ProfileTab({ isReadOnly }: ProfileTabProps) {
 
     const profileForm = useForm({
         name: auth.user?.name ?? '',
+        username: (auth.user as { username?: string } | null)?.username ?? '',
+        email: auth.user?.email ?? '',
     });
 
     const passwordForm = useForm({
@@ -43,7 +45,7 @@ export function ProfileTab({ isReadOnly }: ProfileTabProps) {
                     Informasi profil
                 </h2>
                 <p className="mt-1 text-[13px] text-[var(--text-muted)]">
-                    Email akun Anda adalah {auth.user?.email}.
+                    Kelola nama, username, dan alamat email akun Anda.
                 </p>
 
                 <form onSubmit={submitProfile} className="mt-4 max-w-md space-y-4">
@@ -52,6 +54,26 @@ export function ProfileTab({ isReadOnly }: ProfileTabProps) {
                         value={profileForm.data.name}
                         onChange={(e) => profileForm.setData('name', e.target.value)}
                         error={profileForm.errors.name}
+                        disabled={isReadOnly}
+                    />
+                    <Input
+                        label="Username"
+                        value={profileForm.data.username}
+                        onChange={(e) =>
+                            profileForm.setData(
+                                'username',
+                                e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, ''),
+                            )
+                        }
+                        error={profileForm.errors.username}
+                        disabled={isReadOnly}
+                    />
+                    <Input
+                        type="email"
+                        label="Email"
+                        value={profileForm.data.email}
+                        onChange={(e) => profileForm.setData('email', e.target.value)}
+                        error={profileForm.errors.email}
                         disabled={isReadOnly}
                     />
 

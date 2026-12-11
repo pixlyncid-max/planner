@@ -9,7 +9,9 @@ use App\Features\Admin\Impersonation\Controllers\ImpersonationController;
 use App\Features\Admin\Payments\Controllers\PaymentController as AdminPaymentController;
 use App\Features\Admin\Plans\Controllers\PlanController as AdminPlanController;
 use App\Features\Admin\SystemSettings\Controllers\SystemSettingController as AdminSystemSettingController;
+use App\Features\Admin\Tokens\Controllers\TokenController as AdminTokenController;
 use App\Features\Calendar\Controllers\CalendarController;
+use App\Features\ChecklistTemplates\Controllers\ChecklistTemplateController as FeatureChecklistTemplateController;
 use App\Features\Contents\Controllers\ContentController as FeatureContentController;
 use App\Features\Dashboard\Controllers\DashboardController;
 use App\Features\Notifications\Controllers\NotificationController;
@@ -20,7 +22,9 @@ use App\Features\Settings\Controllers\SettingsController as FeatureSettingsContr
 use App\Features\Tasks\Controllers\TaskController;
 use App\Features\Team\Controllers\TeamController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
-use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Features\Auth\Controllers\AuthenticatedSessionController;
+use App\Features\Auth\Controllers\PasswordResetController;
+use App\Features\Auth\Controllers\RegisterController;
 use App\Http\Controllers\ChecklistItemController;
 use App\Http\Controllers\ChecklistTemplateController;
 use App\Http\Controllers\DataController;
@@ -38,6 +42,17 @@ Route::redirect('/', '/konten');
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+
+    Route::get('/daftar', [RegisterController::class, 'create'])->name('register.create');
+    Route::post('/daftar/cek-kode', [RegisterController::class, 'checkCode'])->name('register.check-code');
+    Route::post('/daftar/ganti-kode', [RegisterController::class, 'clearCode'])->name('register.clear-code');
+    Route::get('/daftar/cek-username', [RegisterController::class, 'checkUsername'])->name('register.check-username');
+    Route::post('/daftar', [RegisterController::class, 'store'])->name('register.store');
+
+    Route::get('/lupa-sandi', [PasswordResetController::class, 'create'])->name('password.request');
+    Route::post('/lupa-sandi', [PasswordResetController::class, 'store'])->name('password.email');
+    Route::get('/reset-sandi/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
+    Route::post('/reset-sandi', [PasswordResetController::class, 'update'])->name('password.update');
 });
 
 Route::middleware('auth')->group(function () {
@@ -57,6 +72,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/users/{user}/renew', [AdminUserController::class, 'renew'])->name('users.renew');
         Route::post('/users/{user}/toggle-active', [AdminUserController::class, 'toggleActive'])->name('users.toggle-active');
         Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
+
+        Route::get('/tokens', [AdminTokenController::class, 'index'])->name('tokens.index');
+        Route::post('/tokens', [AdminTokenController::class, 'store'])->name('tokens.store');
+        Route::post('/tokens/{token}/revoke', [AdminTokenController::class, 'revoke'])->name('tokens.revoke');
+        Route::get('/tokens/batch/{batchRef}/csv', [AdminTokenController::class, 'exportBatch'])->name('tokens.export-batch');
 
         Route::get('/payments', [AdminPaymentController::class, 'index'])->name('payments.index');
         Route::post('/workspaces/{workspace}/payments', [AdminPaymentController::class, 'store'])->name('payments.store');
@@ -96,6 +116,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/pengumuman/{announcement}/baca', [NotificationController::class, 'markAnnouncementRead'])->name('announcements.read');
         Route::get('/tim', [TeamController::class, 'index'])->name('team.index');
         Route::get('/konten', [FeatureContentController::class, 'index'])->name('content.index');
+        Route::get('/akun', [FeatureAccountController::class, 'index'])->name('accounts.index');
+        Route::get('/pilar-konten', [FeaturePillarController::class, 'index'])->name('pillars.manage');
+        Route::get('/template', [FeatureChecklistTemplateController::class, 'index'])->name('templates.index');
         Route::get('/pilar', [PillarController::class, 'index'])->name('pillars.index');
         Route::get('/pengaturan', [FeatureSettingsController::class, 'index'])->name('settings.index');
         Route::get('/data/export/json', [DataController::class, 'exportJson'])->name('data.export.json');
@@ -122,6 +145,11 @@ Route::middleware('auth')->group(function () {
             Route::patch('/checklist-templates/reorder', [ChecklistTemplateController::class, 'reorder'])->name('checklist-templates.reorder');
             Route::patch('/checklist-templates/{checklistTemplate}', [ChecklistTemplateController::class, 'update'])->name('checklist-templates.update');
             Route::delete('/checklist-templates/{checklistTemplate}', [ChecklistTemplateController::class, 'destroy'])->name('checklist-templates.destroy');
+
+            Route::post('/template-checklist', [FeatureChecklistTemplateController::class, 'store'])->name('templates.store');
+            Route::put('/template-checklist/{template}', [FeatureChecklistTemplateController::class, 'update'])->name('templates.update');
+            Route::post('/template-checklist/{template}/duplicate', [FeatureChecklistTemplateController::class, 'duplicate'])->name('templates.duplicate');
+            Route::post('/template-checklist/{template}/archive', [FeatureChecklistTemplateController::class, 'archive'])->name('templates.archive');
 
             Route::put('/pengaturan/profil', [ProfileController::class, 'update'])->name('profile.update');
             Route::put('/pengaturan/sandi', [ProfileController::class, 'updatePassword'])->name('profile.password.update');

@@ -9,10 +9,33 @@ use App\Features\Pillars\Requests\StorePillarRequest;
 use App\Features\Pillars\Requests\UpdatePillarRequest;
 use App\Http\Controllers\Controller;
 use App\Models\Pillar;
+use App\Support\Palette;
 use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class PillarController extends Controller
 {
+    public function index(): Response
+    {
+        $pillars = Pillar::query()
+            ->active()
+            ->withCount('contents')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Pillar $pillar) => [
+                'id' => $pillar->id,
+                'name' => $pillar->name,
+                'color' => $pillar->color,
+                'contentCount' => (int) ($pillar->contents_count ?? 0),
+            ])
+            ->values();
+
+        return Inertia::render('Pillars/Manage', [
+            'pillars' => $pillars,
+            'palette' => Palette::ACCOUNT_COLORS,
+        ]);
+    }
     public function store(StorePillarRequest $request, CreatePillar $action): RedirectResponse
     {
         $this->authorize('create', Pillar::class);

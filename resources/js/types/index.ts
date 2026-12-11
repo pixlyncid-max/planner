@@ -50,6 +50,7 @@ export interface NotificationsShared {
 export interface FlashMessages {
     success?: string | null;
     error?: string | null;
+    status?: string | null;
     deletedContentId?: number | null;
     toggledTask?: { id: number; previousStatus: string } | null;
 }

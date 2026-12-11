@@ -1,8 +1,10 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { ThemeSwitch } from '@/Components/domain/ThemeSwitch';
+import { PixelIcon } from '@/Components/pixel/PixelIcon';
+import { Button } from '@/Components/ui/Button';
 import { Input } from '@/Components/ui/Input';
-import { useTheme } from '@/hooks/useTheme';
+import { AuthLayout } from '@/Layouts/AuthLayout';
+import type { PageProps } from '@/types';
 
 interface LoginFormData {
     email: string;
@@ -11,7 +13,7 @@ interface LoginFormData {
 }
 
 export default function Login() {
-    useTheme();
+    const { flash } = usePage<PageProps>().props;
     const { data, setData, post, processing, errors } = useForm<LoginFormData>({
         email: '',
         password: '',
@@ -25,58 +27,107 @@ export default function Login() {
         });
     };
 
+    const formError = errors.email;
+
     return (
-        <>
-            <Head title="Masuk" />
-            <main className="flex min-h-screen items-center justify-center bg-[var(--bg)] px-4">
-                <div className="w-full max-w-[360px] rounded-[var(--r-lg)] border border-[var(--border)] bg-[var(--surface)] p-6">
-                    <h1 className="mb-6 text-[20px] leading-7 font-semibold text-[var(--text)]">
-                        Content Planner
-                    </h1>
+        <AuthLayout
+            title="Masuk"
+            footer={
+                <p className="text-[13px] text-[var(--text-muted)]">
+                    Belum punya akun?{' '}
+                    <Link
+                        href="/daftar"
+                        className="font-medium text-[var(--accent)] hover:underline"
+                    >
+                        Buat akun
+                    </Link>
+                </p>
+            }
+        >
+            <div className="mb-6 text-center">
+                <h1 className="hidden text-[20px] leading-7 font-semibold text-[var(--text)] md:block">
+                    Masuk ke Akun Anda
+                </h1>
+                <h1 className="text-[20px] leading-7 font-semibold text-[var(--text)] md:hidden">
+                    Selamat Datang Kembali!
+                </h1>
+                <p className="mt-1 text-[13px] text-[var(--text-muted)]">
+                    Kelola konten media sosial Anda dalam satu tempat
+                </p>
+            </div>
 
-                    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-                        <Input
-                            id="email"
-                            type="email"
-                            name="email"
-                            label="Email"
-                            value={data.email}
-                            onChange={(e) => setData('email', e.target.value)}
-                            autoComplete="email"
-                            autoFocus
-                            placeholder="nama@domain.com"
-                            error={errors.email}
+            {flash?.status && (
+                <div className="mb-4 rounded-[var(--r-md)] border border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] px-3 py-2 text-[13px] text-[var(--text)]">
+                    {flash.status}
+                </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+                <div>
+                    <Input
+                        id="email"
+                        type="text"
+                        name="email"
+                        label="Email atau username"
+                        value={data.email}
+                        onChange={(e) => setData('email', e.target.value)}
+                        autoComplete="username"
+                        autoFocus
+                        placeholder="nama@domain.com atau username"
+                    />
+                </div>
+
+                <div>
+                    <Input
+                        id="password"
+                        type="password"
+                        name="password"
+                        label="Kata sandi"
+                        value={data.password}
+                        onChange={(e) => setData('password', e.target.value)}
+                        autoComplete="current-password"
+                        error={errors.password}
+                    />
+                </div>
+
+                <div className="flex items-center justify-between gap-2 text-[13px]">
+                    <label className="inline-flex items-center gap-2 text-[var(--text-muted)]">
+                        <input
+                            type="checkbox"
+                            checked={data.remember}
+                            onChange={(e) => setData('remember', e.target.checked)}
+                            className="h-4 w-4 rounded border-[var(--border)] accent-[var(--accent)]"
                         />
+                        <span>Ingat saya</span>
+                    </label>
+                    <Link
+                        href="/lupa-sandi"
+                        className="font-medium text-[var(--accent)] hover:underline"
+                    >
+                        Lupa kata sandi?
+                    </Link>
+                </div>
 
-                        <Input
-                            id="password"
-                            type="password"
-                            name="password"
-                            label="Kata sandi"
-                            value={data.password}
-                            onChange={(e) => setData('password', e.target.value)}
-                            autoComplete="current-password"
-                            error={errors.password}
-                        />
-
-                        <button
-                            type="submit"
-                            disabled={processing}
-                            className="mt-2 flex h-8 w-full items-center justify-center rounded-[var(--r-sm)] bg-[var(--accent)] px-3 text-[13px] font-medium text-[var(--accent-text)] transition-opacity duration-[var(--dur-fast)] disabled:cursor-not-allowed disabled:opacity-45"
-                        >
-                            {processing ? 'Memproses...' : 'Masuk'}
-                        </button>
-                    </form>
-
-                    <p className="mt-4 text-center text-[12px] leading-4 text-[var(--text-muted)]">
-                        Belum punya akun? Hubungi admin.
+                {formError && (
+                    <p
+                        role="alert"
+                        className="rounded-[var(--r-md)] border border-[var(--danger)] bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-3 py-2 text-[13px] text-[var(--danger)]"
+                    >
+                        {formError}
                     </p>
-                </div>
+                )}
 
-                <div className="fixed bottom-4 left-1/2 -translate-x-1/2">
-                    <ThemeSwitch />
-                </div>
-            </main>
-        </>
+                <Button
+                    type="submit"
+                    variant="primary"
+                    loading={processing}
+                    className="h-10 w-full md:h-9"
+                >
+                    <PixelIcon name="status-published" size={16} />
+                    <span className="hidden md:inline">Masuk Sekarang</span>
+                    <span className="md:hidden">Masuk</span>
+                </Button>
+            </form>
+        </AuthLayout>
     );
 }
