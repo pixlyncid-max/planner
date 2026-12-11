@@ -8,6 +8,7 @@ use App\Enums\Platform;
 use App\Models\Account;
 use App\Models\ChecklistItem;
 use App\Models\ChecklistTemplate;
+use App\Models\ChecklistTemplateItem;
 use App\Models\Content;
 use App\Models\Pillar;
 use App\Models\Report;
@@ -269,7 +270,7 @@ class DataImporter
             ]);
 
             foreach (($row['items'] ?? []) as $itemRow) {
-                \App\Models\ChecklistTemplateItem::withoutGlobalScope('workspace')->create([
+                ChecklistTemplateItem::withoutGlobalScope('workspace')->create([
                     'workspace_id' => (int) $workspaceId,
                     'template_id' => $tpl->id,
                     'title' => (string) ($itemRow['title'] ?? ''),
@@ -416,7 +417,7 @@ class DataImporter
                 ]);
 
                 foreach (($row['items'] ?? []) as $itemRow) {
-                    \App\Models\ChecklistTemplateItem::withoutGlobalScope('workspace')->create([
+                    ChecklistTemplateItem::withoutGlobalScope('workspace')->create([
                         'workspace_id' => (int) $workspaceId,
                         'template_id' => $tpl->id,
                         'title' => (string) ($itemRow['title'] ?? ''),

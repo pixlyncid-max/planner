@@ -170,7 +170,7 @@ class LegacyWorkspaceMigrator
 
             // Backfill missing usernames and effects_preference (Draf 3)
             if (Schema::hasColumn('users', 'username')) {
-                $usernameGenerator = new UsernameGenerator();
+                $usernameGenerator = new UsernameGenerator;
                 $usersNeedingUsername = DB::table('users')
                     ->where(function ($q): void {
                         $q->whereNull('username')->orWhere('username', '');

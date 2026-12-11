@@ -139,7 +139,7 @@ class TokenController extends Controller
 
         abort_if($tokens->isEmpty(), 404);
 
-        $lines = ["Kode,Paket,Siklus,Bulan,Label,Berlaku s.d.,Status"];
+        $lines = ['Kode,Paket,Siklus,Bulan,Label,Berlaku s.d.,Status'];
         foreach ($tokens as $t) {
             $statusLabel = $t->isExpired() ? 'Kedaluwarsa' : $t->status->label();
             $fields = [

@@ -68,6 +68,7 @@ class AccountController extends Controller
             'adminContact' => $planLimits->adminContact(),
         ]);
     }
+
     public function store(StoreAccountRequest $request, CreateAccount $action): RedirectResponse
     {
         $this->authorize('create', Account::class);

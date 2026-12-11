@@ -96,4 +96,8 @@ Dokumen ini wajib dibaca di awal setiap sesi sebelum merencanakan atau menulis k
 ---
 
 ## Keputusan
-*(Catat keputusan di luar dokumen di sini dengan format: `- [Tanggal] Topik: keputusan singkat & alasannya.`)*
+- [2026-12-11] **Halaman offline PWA via Blade (`/offline`)**: `resources/views/offline.blade.php` dibuat sebagai halaman mandiri ringan dengan token tema gelap/terang, bukan komponen Inertia, agar tetap tampil saat koneksi terputus tanpa bergantung pada seluruh chunk JS aplikasi.
+- [2026-12-11] **Lazy-loading grafik (`LazyMetricChart`)**: Recharts dimuat secara malas (*code-splitting*) hanya ketika halaman Dashboard atau Report merender grafik berdata sehingga bundel awal di HP kelas menengah tetap ringan.
+- [2026-12-11] **Kupon pada token prabayar**: Validasi kupon dilakukan saat admin membuat token prabayar (`workspace = null` melewati cek `one_per_workspace`), sedangkan pencatatan `CouponRedemption` dan penambahan `free_days` pada `expires_on` dieksekusi saat token ditebus di `RedeemRegistrationToken`.
+- [2026-12-11] **Fitur yang sengaja ditunda / dikecualikan**: Login Google/Apple, payment gateway otomatis, dan penagihan mandiri tidak dibangun sesuai ruang lingkup produk; fitur impor JSON (`DataImporter`) yang sudah ada dari fondasi awal tetap dipertahankan sebagai fitur pelengkap tab Data (Owner-only).
+- [2026-12-11] **Linter frontend**: Proyek menggunakan TypeScript strict (`npx tsc --noEmit`) dan Laravel Pint (`vendor/bin/pint`); ESLint/Prettier belum dipasang di `package.json` sehingga pemeriksaan JS/TS mengandalkan `tsc` + build Vite.

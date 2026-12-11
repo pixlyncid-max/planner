@@ -53,6 +53,6 @@ class PwaAndMobileTest extends TestCase
         $this->assertStringContainsString('/dashboard', $sw);
         $this->assertStringContainsString('/konten', $sw);
         $this->assertStringContainsString('/data/', $sw);
-        $this->assertStringContainsString("no-store", $sw);
+        $this->assertStringContainsString('no-store', $sw);
     }
 }

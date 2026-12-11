@@ -13,7 +13,6 @@ use App\Features\Workspaces\Actions\CreateWorkspace;
 use App\Models\Plan;
 use App\Models\SubscriptionPeriod;
 use App\Models\User;
-use App\Models\Workspace;
 use App\Support\ActivityLogger;
 use App\Support\UsernameGenerator;
 use Carbon\CarbonImmutable;

@@ -76,8 +76,17 @@ Dibangun dengan **Laravel 12**, **Inertia.js**, **React (TypeScript strict)**, *
    ADMIN_PASSWORD=ganti-dengan-sandi-kuat
 
    # Cadangan database server (contoh XAMPP Windows)
-   BACKUP_MYSQLDUMP_PATH="C:\xampp\mysql\bin\mysqldump.exe"
+   BACKUP_MYSQLDUMP_PATH=C:/xampp/mysql/bin/mysqldump.exe
    BACKUP_KEEP_FILES=14
+
+   # Email (SMTP) untuk tautan Lupa kata sandi (opsional di lokal)
+   MAIL_MAILER=smtp
+   MAIL_HOST=sandbox.smtp.mailtrap.io
+   MAIL_PORT=587
+   MAIL_USERNAME=
+   MAIL_PASSWORD=
+   MAIL_FROM_ADDRESS=noreply@domainanda.com
+   MAIL_FROM_NAME="${APP_NAME}"
    ```
    > **Kontak admin** (WhatsApp & email) untuk tombol *"Hubungi admin"* diatur langsung dari panel admin di menu **Pengaturan**.
 
@@ -129,3 +138,4 @@ npm run build
 - [docs/PETA-PROYEK.md](docs/PETA-PROYEK.md) — Peta lokasi file per fitur dalam bahasa sehari-hari.
 - [docs/PANDUAN-ADMIN.md](docs/PANDUAN-ADMIN.md) — Panduan tugas harian untuk admin non-programmer.
 - [docs/DEPLOY.md](docs/DEPLOY.md) — Panduan memindahkan aplikasi ke server hosting.
+- [docs/ANDROID-PLAYSTORE.md](docs/ANDROID-PLAYSTORE.md) — Panduan PWA & pengemasan ke Google Play Store (TWA).

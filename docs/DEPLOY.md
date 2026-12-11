@@ -46,6 +46,15 @@ Panduan langkah demi langkah memindahkan aplikasi **Content Planner** dari penge
    # [Bergantung Hosting] Sesuaikan path binary mysqldump di server
    BACKUP_MYSQLDUMP_PATH=mysqldump
    BACKUP_KEEP_FILES=14
+
+   # [Bergantung Hosting] Konfigurasi SMTP untuk email Lupa kata sandi
+   MAIL_MAILER=smtp
+   MAIL_HOST=smtp.domainanda.com
+   MAIL_PORT=587
+   MAIL_USERNAME=noreply@domainanda.com
+   MAIL_PASSWORD=sandi-smtp-anda
+   MAIL_FROM_ADDRESS=noreply@domainanda.com
+   MAIL_FROM_NAME="${APP_NAME}"
    ```
 2. Buat kunci enkripsi aplikasi (sekali saja saat instalasi pertama):
    ```bash
@@ -114,3 +123,10 @@ Scheduler ini otomatis menjalankan:
 - `planner:send-subscription-notifications` (notifikasi masa aktif)
 - `workspaces:purge` (pembersihan pelanggan terhapus lunak lewat batas hari)
 - `contents:purge-trashed` (pembersihan konten terhapus lebih dari 30 hari)
+
+---
+
+## 8. Domain HTTPS untuk PWA & Google Play Store
+
+- PWA (tombol **Pasang aplikasi** dan service worker `/sw.js`) serta Trusted Web Activity (TWA) untuk Play Store **wajib** berjalan di domain publik ber-HTTPS yang valid (bukan XAMPP lokal).
+- Ikuti langkah pengemasan dan verifikasi `.well-known/assetlinks.json` di [docs/ANDROID-PLAYSTORE.md](ANDROID-PLAYSTORE.md).

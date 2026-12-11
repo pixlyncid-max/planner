@@ -55,8 +55,8 @@ export function AppearanceTab() {
                                     item === 'light'
                                         ? 'bg-white'
                                         : item === 'dark'
-                                          ? 'bg-[#07140f]'
-                                          : 'bg-gradient-to-r from-[#07140f] to-white'
+                                          ? 'bg-emerald-950'
+                                          : 'bg-gradient-to-r from-emerald-950 to-white'
                                 }`}
                             />
                             <span className="font-medium">

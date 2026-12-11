@@ -448,3 +448,14 @@ Hal berikut kuputuskan sendiri agar dokumen bisa berjalan. Mohon dikonfirmasi at
 - Admin bisa membuat token (satu atau banyak), melihat statusnya, mencabutnya, dan menyalin pesan siap kirim.
 - Template checklist menghasilkan tugas dengan tanggal yang benar dari tanggal acuan.
 - Di layar Android: bilah bawah 5 menu, tombol "+" mengambang, kartu status bisa digeser. Aplikasi bisa dipasang sebagai PWA. Mode Hemat menghilangkan blur dan cahaya.
+
+---
+
+## 15. Status Implementasi & Catatan Penyimpangan
+
+Seluruh fitur inti pada Bagian 3–11 (Login & Kode Redeem, Dashboard, Checklist To Do & Template, Calendar, Content Planner, Report & Engagement Rate, Pemberitahuan, Tim Pro, Akun, Pilar, Pengaturan & Ekspor, Panel Admin lengkap, Impersonate & Log Aktivitas, serta Android MobileLayout & PWA) telah diimplementasikan dan teruji.
+
+Catatan penyimpangan / pelengkap:
+- **Impor JSON (DataImporter)** yang berasal dari fondasi awal tetap dipertahankan di tab Data (hanya Owner, diblokir saat mode baca saja) di samping ekspor JSON & CSV.
+- **Halaman offline PWA (/offline)** dirender via Blade mandiri ringan agar tidak bergantung pada bundel JS saat offline.
+

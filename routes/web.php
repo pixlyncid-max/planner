@@ -10,6 +10,9 @@ use App\Features\Admin\Payments\Controllers\PaymentController as AdminPaymentCon
 use App\Features\Admin\Plans\Controllers\PlanController as AdminPlanController;
 use App\Features\Admin\SystemSettings\Controllers\SystemSettingController as AdminSystemSettingController;
 use App\Features\Admin\Tokens\Controllers\TokenController as AdminTokenController;
+use App\Features\Auth\Controllers\AuthenticatedSessionController;
+use App\Features\Auth\Controllers\PasswordResetController;
+use App\Features\Auth\Controllers\RegisterController;
 use App\Features\Calendar\Controllers\CalendarController;
 use App\Features\ChecklistTemplates\Controllers\ChecklistTemplateController as FeatureChecklistTemplateController;
 use App\Features\Contents\Controllers\ContentController as FeatureContentController;
@@ -22,9 +25,6 @@ use App\Features\Settings\Controllers\SettingsController as FeatureSettingsContr
 use App\Features\Tasks\Controllers\TaskController;
 use App\Features\Team\Controllers\TeamController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
-use App\Features\Auth\Controllers\AuthenticatedSessionController;
-use App\Features\Auth\Controllers\PasswordResetController;
-use App\Features\Auth\Controllers\RegisterController;
 use App\Http\Controllers\ChecklistItemController;
 use App\Http\Controllers\ChecklistTemplateController;
 use App\Http\Controllers\DataController;

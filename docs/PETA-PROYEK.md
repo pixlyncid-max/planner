@@ -37,6 +37,10 @@ Panduan cepat mencari lokasi kode berdasarkan fitur (dalam bahasa sehari-hari).
 | Pencatatan & halaman Log aktivitas | `app/Support/ActivityLogger.php`, `app/Features/Admin/ActivityLog/`, dan `resources/js/Pages/Admin/ActivityLogs/` |
 | Hari pemberitahuan, masa tenggang, & kontak admin | `app/Features/Admin/SystemSettings/`, `app/Models/AppSetting.php`, dan `resources/js/Pages/Admin/Settings/Index.tsx` |
 | Cadangan database & pembersihan otomatis terjadwal | `app/Console/Commands/BackupDatabase.php`, `PurgeDeletedWorkspaces.php`, `PurgeTrashedContents.php`, `routes/console.php` |
+| Ganti ilustrasi / ikon pixel art & maskot | `public/pixel/`, `resources/js/Components/pixel/PixelIcon.tsx`, dan `resources/js/Components/pixel/Mascot.tsx` |
+| Ubah format kode redeem (`CP-XXXX-XXXX-XXXX`) | `app/Features/Admin/Tokens/Actions/GenerateTokens.php` dan `app/Features/Auth/Actions/CheckRedeemCode.php` |
+| Ubah template checklist bawaan workspace baru | `app/Features/Workspaces/Actions/CreateWorkspace.php` |
+| Ubah tampilan Android (bilah bawah, FAB) & PWA (manifest, offline) | `resources/js/Layouts/MobileLayout.tsx`, `public/manifest.webmanifest`, `public/sw.js`, dan `resources/views/offline.blade.php` |
 
 ---
 

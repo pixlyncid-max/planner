@@ -14,7 +14,6 @@ use App\Features\Admin\BusinessSummary\Queries\BusinessMetricsQuery;
 use App\Models\Announcement;
 use App\Models\AppSetting;
 use App\Models\Coupon;
-use App\Models\CouponRedemption;
 use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\PlanPrice;

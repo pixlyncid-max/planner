@@ -7,7 +7,6 @@ use App\Enums\ContentType;
 use App\Enums\WorkspaceStatus;
 use App\Models\ChecklistTemplate;
 use App\Models\ChecklistTemplateItem;
-use App\Models\Plan;
 use App\Models\Workspace;
 
 class CreateWorkspace

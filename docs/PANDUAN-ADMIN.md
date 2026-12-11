@@ -4,7 +4,30 @@ Panduan ini ditujukan untuk admin pengelola aplikasi. Tidak diperlukan pengetahu
 
 ---
 
-## 1. Membuat Pelanggan Baru
+## 1. Membuat & Mengirim Token Pendaftaran ke Pembeli
+
+1. Buka tab **Token** -> klik **Buat token**.
+2. Pilih **Paket** (**Starter** atau **Pro**), **Siklus**, **Jumlah periode**, dan **Jumlah token** (1 sampai 100).
+3. *(Opsional)* Isi **Label** (misalnya nama pembeli), **Berlaku sampai**, dan centang **Catat pembayaran sekaligus** (bisa memakai kupon) jika pembeli sudah membayar.
+4. Klik **Buat token**.
+5. Di daftar token atau kotak hasil batch, klik **Salin pesan** untuk menyalin teks siap kirim berisi kode redeem dan tautan `/daftar` ke WhatsApp pembeli.
+
+---
+
+## 2. Mencabut Token atau Menutup Pendaftaran
+
+### Mencabut Token yang Belum Dipakai
+1. Di tab **Token**, cari kode yang ingin dibatalkan, lalu klik **...** -> **Cabut token**.
+2. Isi **Alasan pencabutan** (wajib). Jika token tersebut punya catatan pembayaran prabayar, centang opsi **Batalkan pembayaran terkait** bila perlu.
+3. Klik **Cabut token**. Token yang sudah **Terpakai** tidak bisa diubah atau dicabut.
+
+### Menutup / Membuka Pendaftaran Pelanggan Baru
+1. Buka tab **Pengaturan**.
+2. Hilangkan centang pada **Buka pendaftaran token pelanggan baru** untuk menutup pendaftaran sementara (halaman `/daftar` akan menampilkan pesan tutup), lalu klik **Simpan pengaturan**.
+
+---
+
+## 3. Membuat Pelanggan Baru Secara Manual
 
 1. Masuk ke halaman admin, buka tab **Pengguna**.
 2. Klik tombol **Tambah pelanggan**.

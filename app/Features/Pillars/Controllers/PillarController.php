@@ -36,6 +36,7 @@ class PillarController extends Controller
             'palette' => Palette::ACCOUNT_COLORS,
         ]);
     }
+
     public function store(StorePillarRequest $request, CreatePillar $action): RedirectResponse
     {
         $this->authorize('create', Pillar::class);
