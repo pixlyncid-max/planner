@@ -30,6 +30,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { ContentCard } from '@/Components/domain/ContentCard';
 import { getStatusColor } from '@/Components/domain/StatusChip';
+import { PixelIcon } from '@/Components/pixel/PixelIcon';
+import type { PixelIconName } from '@/Components/pixel/PixelIcon';
 import { IconButton } from '@/Components/ui/IconButton';
 import type { ContentItem, ContentStatusValue } from '@/types/domain';
 
@@ -52,6 +54,14 @@ const STATUS_LABELS: Record<ContentStatusValue, string> = {
     review: 'Review',
     scheduled: 'Terjadwal',
     published: 'Terbit',
+};
+
+const STATUS_PIXEL_ICON: Record<ContentStatusValue, PixelIconName> = {
+    idea: 'status-idea',
+    production: 'status-production',
+    review: 'status-review',
+    scheduled: 'status-scheduled',
+    published: 'status-published',
 };
 
 function isColumnId(id: string | number): id is ContentStatusValue {
@@ -119,6 +129,7 @@ function BoardColumn({
         >
             <header className="mb-2.5 flex items-center justify-between px-1">
                 <div className="flex items-center gap-2">
+                    <PixelIcon name={STATUS_PIXEL_ICON[column.status]} size={24} />
                     <span
                         className="h-2 w-2 shrink-0 rounded-full"
                         style={{ backgroundColor: getStatusColor(column.status) }}

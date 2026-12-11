@@ -433,7 +433,7 @@ export function CalendarBoard({
                 onDragEnd={handleDragEnd}
             >
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-                    <div className="min-w-0 flex-1 overflow-hidden rounded-[var(--r-md)] border-t border-l border-[var(--border)]">
+                    <div className="glass min-w-0 flex-1 overflow-hidden rounded-[var(--r-lg)]">
                         <div className="grid grid-cols-7 border-b border-[var(--border)] bg-[var(--sidebar)]">
                             {WEEKDAY_LABELS.map((label) => (
                                 <div

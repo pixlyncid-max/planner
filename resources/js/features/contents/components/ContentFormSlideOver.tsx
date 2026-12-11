@@ -240,6 +240,15 @@ export function ContentFormSlideOver({
                                     <span>Duplikat</span>
                                 </Button>
                             )}
+                            {content && !isReadOnly && (
+                                <Button
+                                    variant="secondary"
+                                    disabled
+                                    title="Akan diaktifkan bersama penerapan template tugas"
+                                >
+                                    <span>Buat checklist produksi</span>
+                                </Button>
+                            )}
                             {content && content.status === 'published' && (
                                 <Link
                                     href={`/report?konten=${content.id}`}

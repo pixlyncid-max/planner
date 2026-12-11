@@ -33,7 +33,51 @@ export function ContentsTable({
     onSelect,
 }: ContentsTableProps) {
     return (
-        <div className="overflow-x-auto rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)]">
+        <>
+            {/* Mobile card list (< 768px) */}
+            <div className="space-y-2.5 md:hidden">
+                {contents.map((content) => {
+                    const selected = selectedContentId === content.id;
+                    return (
+                        <button
+                            key={content.id}
+                            type="button"
+                            onClick={() => onSelect(content)}
+                            className={`glass flex w-full flex-col gap-2 rounded-[var(--r-lg)] p-4 text-left ${
+                                selected ? 'is-selected' : ''
+                            }`}
+                        >
+                            <div className="flex items-start justify-between gap-2">
+                                <span className="text-[14px] font-medium text-[var(--text)]">
+                                    {content.title}
+                                </span>
+                                <StatusChip status={content.status} />
+                            </div>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <AccountChip
+                                    name={content.account.name}
+                                    platformLabel={content.account.platformLabel}
+                                    color={content.account.color}
+                                />
+                                <span
+                                    className={`tabular-nums text-[12px] ${
+                                        content.isOverdue
+                                            ? 'text-[var(--danger)]'
+                                            : 'text-[var(--text-muted)]'
+                                    }`}
+                                >
+                                    {content.publishAt
+                                        ? formatIndonesianDate(content.publishAt)
+                                        : 'Belum dijadwalkan'}
+                                </span>
+                            </div>
+                        </button>
+                    );
+                })}
+            </div>
+
+            {/* Desktop glass table */}
+            <div className="glass hidden overflow-x-auto rounded-[var(--r-lg)] md:block">
             <table className="w-full min-w-[780px] border-collapse text-left text-[13px] leading-5">
                 <thead>
                     <tr className="border-b border-[var(--border)] text-[12px] text-[var(--text-muted)]">
@@ -146,5 +190,6 @@ export function ContentsTable({
                 </tbody>
             </table>
         </div>
+        </>
     );
 }

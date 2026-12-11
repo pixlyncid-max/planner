@@ -35,11 +35,11 @@ enum ContentStatus: string
     public function color(): string
     {
         return match ($this) {
-            self::Idea => '#8c8c88',
-            self::Production => '#e8883a',
-            self::Review => '#9b6ee8',
-            self::Scheduled => '#4a86f0',
-            self::Published => '#3fa56a',
+            self::Idea => '#f5c542',
+            self::Production => '#ff9f43',
+            self::Review => '#4cc9f0',
+            self::Scheduled => '#b794f6',
+            self::Published => '#ff7a59',
         };
     }
 }

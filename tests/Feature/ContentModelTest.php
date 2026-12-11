@@ -27,8 +27,8 @@ class ContentModelTest extends TestCase
 
         $this->assertSame(1, ContentStatus::Idea->order());
         $this->assertSame(5, ContentStatus::Published->order());
-        $this->assertSame('#8c8c88', ContentStatus::Idea->color());
-        $this->assertSame('#3fa56a', ContentStatus::Published->color());
+        $this->assertSame('#f5c542', ContentStatus::Idea->color());
+        $this->assertSame('#ff7a59', ContentStatus::Published->color());
 
         $this->assertSame('Carousel', ContentFormat::Carousel->label());
         $this->assertSame('Instagram', Platform::Instagram->label());
