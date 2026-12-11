@@ -3,7 +3,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-        <meta name="theme-color" content="#0B1210">
+        <meta name="theme-color" content="#000000">
         <title>Offline — Content Planner</title>
         <script>
             (function () {
@@ -16,13 +16,13 @@
         </script>
         <style>
             :root {
-                --bg: #0b1210;
-                --surface: rgba(18, 29, 25, 0.86);
-                --border: rgba(46, 229, 157, 0.22);
+                --bg: #000000;
+                --surface: rgba(12, 16, 14, 0.86);
+                --border: rgba(26, 198, 79, 0.24);
                 --text: #ecfff6;
                 --text-muted: #9ec2b2;
-                --accent: #2ee59d;
-                --accent-text: #041d13;
+                --accent: #1AC64F;
+                --accent-text: #021407;
             }
             html[data-theme="light"] {
                 --bg: #f3faf6;
