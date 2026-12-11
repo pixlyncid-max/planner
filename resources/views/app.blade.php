@@ -15,8 +15,7 @@
         <meta name="apple-mobile-web-app-title" content="Content Planner">
         <link rel="manifest" href="{{ rtrim(request()->getBasePath(), '/') }}/manifest.webmanifest">
         <link rel="apple-touch-icon" href="{{ rtrim(request()->getBasePath(), '/') }}/icons/icon-180.png">
-        <link rel="icon" type="image/svg+xml" href="{{ rtrim(request()->getBasePath(), '/') }}/icons/logo.svg?v=2">
-        <link rel="shortcut icon" type="image/png" href="{{ rtrim(request()->getBasePath(), '/') }}/icons/icon-192.png?v=2">
+        <link rel="icon" type="image/svg+xml" href="{{ rtrim(request()->getBasePath(), '/') }}/icons/Logo.svg?v=3">
         <title inertia>{{ config('app.name', 'Content Planner') }}</title>
         <script>
             (function () {

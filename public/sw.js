@@ -2,7 +2,7 @@ const CACHE_VERSION = 'planner-shell-v1';
 const SHELL_ASSETS = [
     '/offline',
     '/manifest.webmanifest',
-    '/icons/logo.svg',
+    '/icons/Logo.svg',
     '/icons/icon-180.png',
     '/icons/icon-192.png',
     '/icons/icon-512.png',

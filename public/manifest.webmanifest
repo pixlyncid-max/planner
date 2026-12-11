@@ -11,7 +11,7 @@
     "lang": "id",
     "icons": [
         {
-            "src": "/icons/logo.svg",
+            "src": "/icons/Logo.svg",
             "sizes": "any",
             "type": "image/svg+xml",
             "purpose": "any"

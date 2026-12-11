@@ -95,7 +95,7 @@ export function PixelIcon({
 
     const src =
         name === 'logo-calendar'
-            ? `${basePath}/icons/logo.svg`
+            ? `${basePath}/icons/Logo.svg`
             : `${basePath}/pixel/${name}.png`;
 
     return (
