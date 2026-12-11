@@ -45,9 +45,14 @@ export function Mascot({
         );
     }
 
+    const basePath =
+        typeof document !== 'undefined'
+            ? (document.querySelector('meta[name="app-base"]')?.getAttribute('content') ?? '')
+            : '';
+
     return (
         <img
-            src={`/pixel/${pose}.png`}
+            src={`${basePath}/pixel/${pose}.png`}
             alt={alt}
             width={size}
             height={size}

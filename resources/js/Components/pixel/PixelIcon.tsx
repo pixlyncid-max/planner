@@ -88,9 +88,14 @@ export function PixelIcon({
         );
     }
 
+    const basePath =
+        typeof document !== 'undefined'
+            ? (document.querySelector('meta[name="app-base"]')?.getAttribute('content') ?? '')
+            : '';
+
     return (
         <img
-            src={`/pixel/${name}.png`}
+            src={`${basePath}/pixel/${name}.png`}
             alt={alt}
             width={size}
             height={size}

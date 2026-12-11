@@ -10,8 +10,9 @@
     RewriteRule ^(app|bootstrap|config|database|node_modules|resources|routes|storage|tests|vendor)(/|$) - [F,L]
     RewriteRule ^(artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|tsconfig\.json|vite\.config\.js|CLAUDE\.md|prd\.md|design\.md|README\.md)$ - [F,L]
 
-    # Serve Vite built assets from public/build when document root is project root
-    RewriteRule ^build/(.*)$ public/build/$1 [L]
+    # Serve public assets from public/ when document root is project root
+    RewriteRule ^(build|pixel|icons)/(.*)$ public/$1/$2 [L]
+    RewriteRule ^(manifest\.webmanifest|sw\.js)$ public/$1 [L]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
