@@ -13,6 +13,7 @@
     # Serve public assets from public/ when document root is project root
     RewriteRule ^(build|pixel|icons)/(.*)$ public/$1/$2 [L]
     RewriteRule ^(manifest\.webmanifest|sw\.js)$ public/$1 [L]
+    RewriteRule ^favicon\.ico$ public/icons/icon-192.png [L]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
