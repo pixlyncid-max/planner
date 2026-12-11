@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { BarChart3, Copy, ExternalLink, Trash2 } from 'lucide-react';
+import { BarChart3, Copy, ExternalLink, ListChecks, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ChecklistList } from '@/Components/domain/ChecklistList';
@@ -241,13 +241,13 @@ export function ContentFormSlideOver({
                                 </Button>
                             )}
                             {content && !isReadOnly && (
-                                <Button
-                                    variant="secondary"
-                                    disabled
-                                    title="Akan diaktifkan bersama penerapan template tugas"
+                                <Link
+                                    href={`/tugas?dari_template_konten=${content.id}`}
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--text)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]"
                                 >
+                                    <ListChecks className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                                     <span>Buat checklist produksi</span>
-                                </Button>
+                                </Link>
                             )}
                             {content && content.status === 'published' && (
                                 <Link

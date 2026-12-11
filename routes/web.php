@@ -167,6 +167,7 @@ Route::middleware('auth')->group(function () {
             Route::delete('/reports/{report}', [ReportController::class, 'destroy'])->name('reports.destroy');
 
             Route::post('/tasks', [TaskController::class, 'store'])->name('tasks.store');
+            Route::post('/tasks/from-template', [TaskController::class, 'applyTemplate'])->name('tasks.from-template');
             Route::put('/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
             Route::patch('/tasks/{task}/toggle-done', [TaskController::class, 'toggleDone'])->name('tasks.toggle-done');
             Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');

@@ -417,7 +417,7 @@ export function CustomerAppLayout({
                                 </IconButton>
 
                                 {bellOpen && (
-                                    <div className="absolute right-0 z-40 mt-1.5 w-[320px] sm:w-[360px] rounded-[var(--r-md)] border border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-float)]">
+                                    <div className="glass--strong absolute right-0 z-40 mt-1.5 w-[320px] sm:w-[360px] rounded-[var(--r-lg)]">
                                         <div className="flex items-center justify-between border-b border-[var(--border)] px-3.5 py-2.5">
                                             <span className="text-[13px] font-semibold text-[var(--text)]">
                                                 Pemberitahuan
@@ -500,7 +500,7 @@ export function CustomerAppLayout({
                                 {avatarMenuOpen && (
                                     <div
                                         role="menu"
-                                        className="absolute right-0 z-40 mt-1.5 w-[224px] rounded-[var(--r-md)] border border-[var(--border-strong)] bg-[var(--surface)] p-2 shadow-[var(--shadow-float)]"
+                                        className="glass--strong absolute right-0 z-40 mt-1.5 w-[224px] rounded-[var(--r-lg)] p-2"
                                     >
                                         <div className="border-b border-[var(--border)] px-2 pb-2">
                                             <p className="truncate text-[13px] font-medium text-[var(--text)]">

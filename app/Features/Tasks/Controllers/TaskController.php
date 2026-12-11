@@ -3,17 +3,22 @@
 namespace App\Features\Tasks\Controllers;
 
 use App\Enums\TaskStatus;
+use App\Features\ChecklistTemplates\Resources\ChecklistTemplateResource;
+use App\Features\Tasks\Actions\ApplyChecklistTemplateToTasks;
 use App\Features\Tasks\Actions\DeleteTask;
 use App\Features\Tasks\Actions\SaveTask;
 use App\Features\Tasks\Actions\ToggleTaskDone;
+use App\Features\Tasks\Requests\ApplyChecklistTemplateRequest;
 use App\Features\Tasks\Requests\StoreTaskRequest;
 use App\Features\Tasks\Requests\UpdateTaskRequest;
 use App\Features\Tasks\Resources\TaskResource;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
+use App\Models\ChecklistTemplate;
 use App\Models\Content;
 use App\Models\Task;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -84,13 +89,26 @@ class TaskController extends Controller
             ->whereHas('account', fn (Builder $q) => $q->active())
             ->orderByDesc('id')
             ->limit(100)
-            ->get(['id', 'title'])
+            ->get(['id', 'title', 'publish_date', 'publish_at'])
             ->map(fn (Content $content) => [
                 'id' => $content->id,
                 'title' => $content->title,
+                'publishDate' => $content->publish_date?->toDateString()
+                    ?? $content->publish_at?->toDateString(),
             ])
             ->values()
             ->all();
+
+        $templates = ChecklistTemplate::query()
+            ->active()
+            ->with('items')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        $preselectContentId = is_numeric($request->query('dari_template_konten'))
+            ? (int) $request->query('dari_template_konten')
+            : null;
 
         return Inertia::render('Tasks/Index', [
             'activeAccountId' => $activeAccountId,
@@ -100,8 +118,31 @@ class TaskController extends Controller
             'hasTeam' => $hasTeam,
             'teamMembers' => $teamMembers,
             'contentsOptions' => $contentsOptions,
+            'templatesOptions' => ChecklistTemplateResource::collection($templates)->resolve($request),
+            'preselectContentId' => $preselectContentId,
             'tasks' => TaskResource::collection($query->get())->resolve($request),
         ]);
+    }
+
+    public function applyTemplate(
+        ApplyChecklistTemplateRequest $request,
+        ApplyChecklistTemplateToTasks $action,
+    ): RedirectResponse {
+        $this->authorize('create', Task::class);
+
+        $validated = $request->validated();
+        $template = ChecklistTemplate::query()->findOrFail($validated['template_id']);
+        $content = isset($validated['content_id']) && $validated['content_id'] !== null
+            ? Content::query()->findOrFail($validated['content_id'])
+            : null;
+        $referenceDate = isset($validated['reference_date']) && $validated['reference_date'] !== ''
+            ? CarbonImmutable::parse((string) $validated['reference_date'])
+            : null;
+        $items = $validated['items'] ?? null;
+
+        $created = $action->handle($request->user(), $template, $content, $referenceDate, $items);
+
+        return back()->with('success', "{$created->count()} tugas dibuat");
     }
 
     public function store(StoreTaskRequest $request, SaveTask $action): RedirectResponse

@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { Check, Clock, Megaphone } from 'lucide-react';
 import { Button } from '@/Components/ui/Button';
 import { EmptyState } from '@/Components/ui/EmptyState';
+import { GlassCard } from '@/Components/ui/GlassCard';
 import { CustomerAppLayout } from '@/Layouts/CustomerAppLayout';
 import type { NotificationEntry, PageProps } from '@/types';
 
@@ -34,15 +35,17 @@ export default function Index({ notificationsList }: NotificationsIndexProps) {
             >
                 <div className="max-w-[720px]">
                     {notificationsList.length === 0 ? (
-                        <div className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)]">
+                        <GlassCard>
                             <EmptyState
+                                pose="mascot-sleepy"
                                 message="Belum ada pemberitahuan. Pengumuman admin dan pengingat masa aktif akan muncul di sini."
                                 actionLabel="Kembali ke Dashboard"
                                 onAction={() => router.get('/dashboard')}
                             />
-                        </div>
+                        </GlassCard>
                     ) : (
-                        <ul className="divide-y divide-[var(--border)] rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)]">
+                        <GlassCard className="p-0 overflow-hidden">
+                        <ul className="divide-y divide-[var(--border)]">
                             {notificationsList.map((item) => {
                                 const Icon = item.kind.startsWith('subscription')
                                     ? Clock
@@ -93,6 +96,7 @@ export default function Index({ notificationsList }: NotificationsIndexProps) {
                                 );
                             })}
                         </ul>
+                        </GlassCard>
                     )}
                 </div>
             </CustomerAppLayout>

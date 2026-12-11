@@ -1,13 +1,16 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Check, ChevronDown, ChevronRight, Plus } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, ListChecks, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { AccountChip } from '@/Components/domain/AccountChip';
 import { Button } from '@/Components/ui/Button';
 import { Dropdown } from '@/Components/ui/Dropdown';
 import { EmptyState } from '@/Components/ui/EmptyState';
+import { GlassCard } from '@/Components/ui/GlassCard';
 import { Input } from '@/Components/ui/Input';
 import { Toast } from '@/Components/ui/Toast';
 import type { ToastAction, ToastVariant } from '@/Components/ui/Toast';
+import { ApplyTemplateModal } from '@/features/tasks/components/ApplyTemplateModal';
+import type { ContentOptionWithDate, TemplateOptionItem } from '@/features/tasks/components/ApplyTemplateModal';
 import { TaskFormSlideOver } from '@/features/tasks/components/TaskFormSlideOver';
 import type {
     TaskContentOption,
@@ -26,7 +29,9 @@ interface TasksIndexProps {
     search: string;
     hasTeam: boolean;
     teamMembers: TeamMemberOption[];
-    contentsOptions: TaskContentOption[];
+    contentsOptions: (TaskContentOption & ContentOptionWithDate)[];
+    templatesOptions: TemplateOptionItem[];
+    preselectContentId: number | null;
     tasks: TaskItem[];
 }
 
@@ -63,6 +68,8 @@ export default function Index({
     hasTeam,
     teamMembers,
     contentsOptions,
+    templatesOptions,
+    preselectContentId,
     tasks,
 }: TasksIndexProps) {
     const { accounts, flash, subscription } = usePage<PageProps>().props;
@@ -71,6 +78,7 @@ export default function Index({
     const [search, setSearch] = useState(initialSearch);
     const [showDone, setShowDone] = useState(activeStatus === 'done');
     const [slideOpen, setSlideOpen] = useState(false);
+    const [templateModalOpen, setTemplateModalOpen] = useState(Boolean(preselectContentId));
     const [selectedTask, setSelectedTask] = useState<TaskItem | null>(null);
     const [toast, setToast] = useState<{
         message: string;
@@ -196,10 +204,21 @@ export default function Index({
                 activeAccountId={activeAccountId}
                 headerActions={
                     !isReadOnly ? (
-                        <Button variant="primary" onClick={openCreate}>
-                            <Plus className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                            <span>Tugas baru</span>
-                        </Button>
+                        <div className="flex items-center gap-2">
+                            {templatesOptions.length > 0 && (
+                                <Button
+                                    variant="secondary"
+                                    onClick={() => setTemplateModalOpen(true)}
+                                >
+                                    <ListChecks className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                                    <span>Dari template</span>
+                                </Button>
+                            )}
+                            <Button variant="primary" onClick={openCreate}>
+                                <Plus className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                                <span>Tugas baru</span>
+                            </Button>
+                        </div>
                     ) : undefined
                 }
             >
@@ -314,7 +333,7 @@ export default function Index({
                                         </div>
 
                                         {expanded && (
-                                            <div className="divide-y divide-[var(--border)] rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)]">
+                                            <GlassCard className="divide-y divide-[var(--border)] p-0 overflow-hidden">
                                                 {groupItems.map((task) => {
                                                     const done = task.status === 'done';
 
@@ -407,7 +426,7 @@ export default function Index({
                                                         </div>
                                                     );
                                                 })}
-                                            </div>
+                                            </GlassCard>
                                         )}
                                     </section>
                                 );
@@ -426,6 +445,14 @@ export default function Index({
                     hasTeam={hasTeam}
                     isReadOnly={isReadOnly}
                     onClose={() => setSlideOpen(false)}
+                />
+
+                <ApplyTemplateModal
+                    isOpen={templateModalOpen}
+                    onClose={() => setTemplateModalOpen(false)}
+                    templates={templatesOptions}
+                    contents={contentsOptions}
+                    initialContentId={preselectContentId}
                 />
 
                 {toast && (
