@@ -643,6 +643,16 @@ export default function Index({
                             </form>
                         </section>
                     )}
+
+                    <section className="space-y-2 border-t border-[var(--border)] pt-5 md:hidden">
+                        <h2 className="text-[14px] font-semibold text-[var(--text)]">Lainnya</h2>
+                        <div className="grid grid-cols-2 gap-2">
+                            <a href="/report" className="glass rounded-[var(--r-md)] px-3 py-2.5 text-[13px] font-medium text-[var(--text)]">Report</a>
+                            <a href="/akun" className="glass rounded-[var(--r-md)] px-3 py-2.5 text-[13px] font-medium text-[var(--text)]">Akun media sosial</a>
+                            <a href="/pilar-konten" className="glass rounded-[var(--r-md)] px-3 py-2.5 text-[13px] font-medium text-[var(--text)]">Pilar konten</a>
+                            <a href="/template" className="glass rounded-[var(--r-md)] px-3 py-2.5 text-[13px] font-medium text-[var(--text)]">Template checklist</a>
+                        </div>
+                    </section>
                 </div>
 
                 <Modal

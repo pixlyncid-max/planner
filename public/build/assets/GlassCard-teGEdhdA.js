@@ -1,0 +1,1 @@
+import{j as t}from"./app-jk5pOLrx.js";function n({strong:s=!1,selected:a=!1,className:r="",children:e,...l}){return t.jsx("div",{className:`${s?"glass--strong":"glass"} rounded-[var(--r-lg)] p-5 ${a?"is-selected":""} ${r}`,...l,children:e})}export{n as G};

@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { MetricChart } from '@/Components/domain/MetricChart';
 import { Dropdown } from '@/Components/ui/Dropdown';
 import { EmptyState } from '@/Components/ui/EmptyState';
+import { GlassCard } from '@/Components/ui/GlassCard';
 import { Segmented } from '@/Components/ui/Segmented';
 
 export interface PerformanceTrendData {
@@ -64,13 +65,14 @@ export function PerformanceCard({
             </div>
 
             {!data.hasData ? (
-                <div className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)]">
+                <GlassCard>
                     <EmptyState
+                        pose="mascot-chart"
                         message="Belum ada data performa. Isi report pertama untuk melihat grafik."
                         actionLabel="Isi report pertama"
                         onAction={() => router.get('/report')}
                     />
-                </div>
+                </GlassCard>
             ) : (
                 <MetricChart
                     title={metricLabel}

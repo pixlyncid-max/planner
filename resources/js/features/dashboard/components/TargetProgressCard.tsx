@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 import { EmptyState } from '@/Components/ui/EmptyState';
+import { GlassCard } from '@/Components/ui/GlassCard';
 import { ProgressBar } from '@/Components/ui/ProgressBar';
 
 export interface TargetProgressData {
@@ -77,8 +78,8 @@ export function TargetProgressCard({ data }: TargetProgressCardProps) {
     const hasAllTargets = data.mode === 'all' && data.rows.length > 0;
 
     return (
-        <section className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
-            <h2 className="text-[16px] leading-6 font-medium text-[var(--text)]">
+        <GlassCard>
+            <h2 className="text-[15px] leading-6 font-semibold text-[var(--text)]">
                 Target posting
             </h2>
 
@@ -131,6 +132,6 @@ export function TargetProgressCard({ data }: TargetProgressCardProps) {
                     ))}
                 </div>
             )}
-        </section>
+        </GlassCard>
     );
 }

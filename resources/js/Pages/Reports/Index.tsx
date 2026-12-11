@@ -6,6 +6,7 @@ import { MetricChart } from '@/Components/domain/MetricChart';
 import type { MetricChartDatum } from '@/Components/domain/MetricChart';
 import { Button } from '@/Components/ui/Button';
 import { EmptyState } from '@/Components/ui/EmptyState';
+import { GlassCard } from '@/Components/ui/GlassCard';
 import { Input } from '@/Components/ui/Input';
 import { Segmented } from '@/Components/ui/Segmented';
 import { Toast } from '@/Components/ui/Toast';
@@ -197,19 +198,19 @@ export default function Index({
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                        <div className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
+                        <GlassCard className="p-4">
                             <p className="text-[12px] text-[var(--text-muted)]">Jangkauan</p>
                             <p className="mt-1 text-[24px] leading-8 font-semibold text-[var(--text)] tabular-nums">
                                 {summary.totalReach.toLocaleString('id-ID')}
                             </p>
-                        </div>
-                        <div className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
+                        </GlassCard>
+                        <GlassCard className="p-4">
                             <p className="text-[12px] text-[var(--text-muted)]">Interaksi</p>
                             <p className="mt-1 text-[24px] leading-8 font-semibold text-[var(--text)] tabular-nums">
                                 {summary.totalInteractions.toLocaleString('id-ID')}
                             </p>
-                        </div>
-                        <div className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
+                        </GlassCard>
+                        <GlassCard className="p-4">
                             <p className="inline-flex items-center gap-1 text-[12px] text-[var(--text-muted)]">
                                 <span>Engagement rata-rata</span>
                                 <Tooltip content="(Suka + komentar + bagikan + simpan) dibagi jangkauan dikali 100%." />
@@ -219,23 +220,24 @@ export default function Index({
                                     ? `${summary.avgEngagementRate}%`
                                     : '—'}
                             </p>
-                        </div>
-                        <div className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
+                        </GlassCard>
+                        <GlassCard className="p-4">
                             <p className="text-[12px] text-[var(--text-muted)]">Konten</p>
                             <p className="mt-1 text-[24px] leading-8 font-semibold text-[var(--text)] tabular-nums">
                                 {summary.totalReports}
                             </p>
-                        </div>
+                        </GlassCard>
                     </div>
 
                     {reports.length === 0 ? (
-                        <div className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)]">
+                        <GlassCard>
                             <EmptyState
+                                pose="mascot-chart"
                                 message="Belum ada data performa pada periode ini. Isi report pertama untuk melihat grafik."
                                 actionLabel={isReadOnly ? undefined : 'Isi report pertama'}
                                 onAction={isReadOnly ? undefined : openCreate}
                             />
-                        </div>
+                        </GlassCard>
                     ) : (
                         <>
                             <div className="grid gap-4 lg:grid-cols-2">
@@ -277,7 +279,42 @@ export default function Index({
                                 )}
                             </div>
 
-                            <div className="overflow-x-auto rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)]">
+                            {/* Mobile cards (< 768px) */}
+                            <div className="space-y-2.5 md:hidden">
+                                {reports.map((report) => (
+                                    <button
+                                        key={report.id}
+                                        type="button"
+                                        onClick={() => {
+                                            setSelectedReport(report);
+                                            setPrefillContent(null);
+                                            setSlideOpen(true);
+                                        }}
+                                        className="glass flex w-full flex-col gap-2 rounded-[var(--r-lg)] p-4 text-left"
+                                    >
+                                        <div className="flex items-start justify-between gap-2">
+                                            <span className="text-[14px] font-medium text-[var(--text)]">
+                                                {report.title}
+                                            </span>
+                                            <span className="shrink-0 tabular-nums text-[13px] font-semibold text-[var(--accent)]">
+                                                {report.engagementRate !== null ? `${report.engagementRate}%` : '—'}
+                                            </span>
+                                        </div>
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <AccountChip
+                                                name={report.account.name}
+                                                platformLabel={report.account.platformLabel}
+                                                color={report.account.color}
+                                            />
+                                            <span className="tabular-nums text-[12px] text-[var(--text-muted)]">
+                                                {formatIndonesianDate(report.postedDate)}
+                                            </span>
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
+
+                            <div className="glass hidden overflow-x-auto rounded-[var(--r-lg)] md:block">
                                 <table className="w-full min-w-[680px] border-collapse text-left text-[13px] leading-5">
                                     <thead>
                                         <tr className="border-b border-[var(--border)] text-[12px] text-[var(--text-muted)]">

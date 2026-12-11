@@ -1,7 +1,11 @@
 import { Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 import { AccountChip } from '@/Components/domain/AccountChip';
+import { PixelIcon } from '@/Components/pixel/PixelIcon';
 import { Dropdown } from '@/Components/ui/Dropdown';
 import { EmptyState } from '@/Components/ui/EmptyState';
+import { GlassCard } from '@/Components/ui/GlassCard';
+import { Segmented } from '@/Components/ui/Segmented';
 
 export interface RankingRowItem {
     id: number;
@@ -52,11 +56,15 @@ function RankingList({
     tone: 'best' | 'worst';
 }) {
     return (
-        <section className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
-            <h3 className="text-[14px] leading-5 font-semibold text-[var(--text)]">{title}</h3>
+        <GlassCard>
+            <h3 className="inline-flex items-center gap-2 text-[14px] leading-5 font-semibold text-[var(--text)]">
+                <PixelIcon name={tone === 'best' ? 'rank-best' : 'rank-worst'} size={16} />
+                <span>{title}</span>
+            </h3>
 
             {rows.length === 0 ? (
                 <EmptyState
+                    pose="mascot-chart"
                     message="Belum ada data performa. Isi report pertama untuk melihat peringkat."
                     actionLabel="Isi report pertama"
                     onAction={() => router.get('/report')}
@@ -104,15 +112,17 @@ function RankingList({
                     })}
                 </ul>
             )}
-        </section>
+        </GlassCard>
     );
 }
 
 export function TopWorstCard({ data, onMetricChange }: TopWorstCardProps) {
+    const [mobileTab, setMobileTab] = useState<'best' | 'worst'>('best');
+
     return (
         <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-[16px] leading-6 font-medium text-[var(--text)]">
+                <h2 className="text-[15px] leading-6 font-semibold text-[var(--text)]">
                     Peringkat konten
                 </h2>
                 <Dropdown
@@ -124,7 +134,36 @@ export function TopWorstCard({ data, onMetricChange }: TopWorstCardProps) {
                 />
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
+            {/* Mobile segmented switch (< 768px) */}
+            <div className="space-y-3 md:hidden">
+                <Segmented
+                    ariaLabel="Pilih peringkat terbaik atau terburuk"
+                    options={[
+                        { value: 'best', label: '5 konten terbaik' },
+                        { value: 'worst', label: '5 konten terburuk' },
+                    ]}
+                    value={mobileTab}
+                    onChange={(v) => setMobileTab(v as 'best' | 'worst')}
+                />
+                {mobileTab === 'best' ? (
+                    <RankingList
+                        title="5 konten terbaik"
+                        rows={data.best}
+                        metric={data.metric}
+                        tone="best"
+                    />
+                ) : (
+                    <RankingList
+                        title="5 konten terburuk"
+                        rows={data.worst}
+                        metric={data.metric}
+                        tone="worst"
+                    />
+                )}
+            </div>
+
+            {/* Desktop two-column */}
+            <div className="hidden gap-4 md:grid md:grid-cols-2">
                 <RankingList
                     title="5 konten terbaik"
                     rows={data.best}

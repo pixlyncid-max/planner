@@ -27,6 +27,7 @@ import { PixelIcon } from '@/Components/pixel/PixelIcon';
 import { Banner } from '@/Components/ui/Banner';
 import { IconButton } from '@/Components/ui/IconButton';
 import { buildAdminContactHref } from '@/features/accounts/components/AccountsTab';
+import { MobileBottomNav, MobileTopBar } from '@/Layouts/MobileLayout';
 import type { PageProps } from '@/types';
 
 export interface CustomerAppLayoutProps {
@@ -365,7 +366,15 @@ export function CustomerAppLayout({
                 )}
 
                 <div className="flex min-w-0 flex-1 flex-col">
-                    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-transparent px-4 py-4 lg:px-8">
+                    <MobileTopBar
+                        title={title}
+                        accounts={accounts}
+                        activeAccountId={currentAccountParam ? Number(currentAccountParam) : null}
+                        showAccountFilter={showAccountFilter}
+                        unreadCount={unreadCount}
+                        buildHref={buildHref}
+                    />
+                    <header className="hidden flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-transparent px-4 py-4 md:flex lg:px-8">
                         <div className="flex min-w-0 items-center gap-2.5">
                             <IconButton
                                 aria-label="Buka menu"
@@ -544,9 +553,14 @@ export function CustomerAppLayout({
                         </div>
                     </header>
 
-                    <main className="flex-1 px-4 py-6 lg:p-8">{children}</main>
+                    <main className="flex-1 px-4 pt-5 pb-24 md:pb-8 lg:p-8">{children}</main>
                 </div>
             </div>
+            <MobileBottomNav
+                currentPath={currentPath}
+                buildHref={buildHref}
+                isReadOnly={Boolean(subscription?.isReadOnly)}
+            />
         </div>
     );
 }
