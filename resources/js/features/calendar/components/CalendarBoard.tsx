@@ -49,10 +49,10 @@ const STATUS_FILTER_OPTIONS: Array<{ value: ContentStatusValue; label: string }>
 interface DraggableChipProps {
     content: ContentItem;
     isReadOnly: boolean;
-    onSelect: (content: ContentItem) => void;
+    onOpenDay: () => void;
 }
 
-function CalendarContentChip({ content, isReadOnly, onSelect }: DraggableChipProps) {
+function CalendarContentChip({ content, isReadOnly, onOpenDay }: DraggableChipProps) {
     const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
         id: `calendar-${content.id}`,
         disabled: isReadOnly,
@@ -76,7 +76,7 @@ function CalendarContentChip({ content, isReadOnly, onSelect }: DraggableChipPro
             {...listeners}
             onClick={(e) => {
                 e.stopPropagation();
-                onSelect(content);
+                onOpenDay();
             }}
             className={`chip flex h-[22px] w-full items-center gap-1 rounded-[var(--r-xs)] px-1.5 text-left text-[11px] leading-4 font-medium transition-opacity duration-[var(--dur-fast)] ${
                 isIdea ? 'border border-dashed border-[var(--border-strong)]' : ''
@@ -154,7 +154,7 @@ function DayCell({
                         key={item.id}
                         content={item}
                         isReadOnly={isReadOnly}
-                        onSelect={onSelectContent}
+                        onOpenDay={() => onShowAllDay(isoDate)}
                     />
                 ))}
 
@@ -501,14 +501,9 @@ export function CalendarBoard({
                         </p>
                     ) : (
                         dayModalItems.map((item) => (
-                            <button
+                            <div
                                 key={item.id}
-                                type="button"
-                                onClick={() => {
-                                    setDayModalDate(null);
-                                    onSelectContent(item);
-                                }}
-                                className="flex w-full items-center justify-between gap-2 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-left hover:bg-[var(--surface-hover)]"
+                                className="flex w-full items-center justify-between gap-2 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-left"
                             >
                                 <div className="min-w-0">
                                     <p className="truncate text-[13px] font-medium text-[var(--text)]">
@@ -521,9 +516,12 @@ export function CalendarBoard({
                                             color={item.account.color}
                                         />
                                         <StatusChip status={item.status} />
+                                        <span className="text-[11px] text-[var(--text-muted)]">
+                                            · {item.contentTypeLabel ?? item.formatLabel}
+                                        </span>
                                     </div>
                                 </div>
-                            </button>
+                            </div>
                         ))
                     )}
                 </div>

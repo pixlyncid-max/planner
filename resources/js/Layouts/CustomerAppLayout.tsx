@@ -552,13 +552,14 @@ export function CustomerAppLayout({
                         </div>
                     </header>
 
-                    <main className="flex-1 px-4 pt-5 pb-24 md:pb-8 lg:p-8">{children}</main>
+                    <main className="flex-1 px-4 pt-5 pb-28 md:pb-8 lg:p-8">{children}</main>
                 </div>
             </div>
             <MobileBottomNav
                 currentPath={currentPath}
                 buildHref={buildHref}
                 isReadOnly={Boolean(subscription?.isReadOnly)}
+                canManageTeam={Boolean(subscription?.canManageTeam)}
             />
         </div>
     );
