@@ -143,9 +143,7 @@ function DayCell({
                 </span>
 
                 {dayTasksCount > 0 && (
-                    <span className="rounded-[var(--r-xs)] bg-[var(--surface-active)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--accent)] tabular-nums">
-                        {dayTasksCount} tugas
-                    </span>
+                    <span className="sr-only">{dayTasksCount} tugas</span>
                 )}
             </div>
 
@@ -490,97 +488,43 @@ export function CalendarBoard({
                 onClose={() => setDayModalDate(null)}
                 title={
                     dayModalDate
-                        ? `Daftar tugas — ${format(parse(dayModalDate, 'yyyy-MM-dd', new Date()), 'dd MMMM yyyy', {
+                        ? `Rencana konten — ${format(parse(dayModalDate, 'yyyy-MM-dd', new Date()), 'dd MMMM yyyy', {
                               locale: idLocale,
                           })}`
                         : ''
                 }
-                footer={
-                    <Button
-                        variant="primary"
-                        onClick={() => {
-                            setDayModalDate(null);
-                            router.get('/tugas');
-                        }}
-                    >
-                        Buka Checklist To Do
-                    </Button>
-                }
             >
-                <div className="space-y-4">
-                    <div className="space-y-2">
-                        {dayModalTasks.length === 0 ? (
-                            <p className="rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg)] px-3 py-3 text-[13px] text-[var(--text-muted)]">
-                                Belum ada tugas pada tanggal ini.
-                            </p>
-                        ) : (
-                            dayModalTasks.map((task) => (
-                                <div
-                                    key={task.id}
-                                    className="flex items-center justify-between gap-2 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2"
-                                >
-                                    <div className="min-w-0">
-                                        <p
-                                            className={`truncate text-[13px] font-medium ${
-                                                task.status === 'done'
-                                                    ? 'text-[var(--text-faint)] line-through'
-                                                    : 'text-[var(--text)]'
-                                            }`}
-                                        >
-                                            {task.title}
-                                        </p>
-                                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
-                                            <span>{task.statusLabel}</span>
-                                            {task.isOverdue && (
-                                                <span className="font-medium text-[var(--danger)]">
-                                                    · Terlambat {task.overdueDays} hari
-                                                </span>
-                                            )}
-                                            {task.account && (
-                                                <AccountChip
-                                                    name={task.account.name}
-                                                    platformLabel={task.account.platformLabel}
-                                                    color={task.account.color}
-                                                />
-                                            )}
-                                        </div>
+                <div className="space-y-2">
+                    {dayModalItems.length === 0 ? (
+                        <p className="rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg)] px-3 py-3 text-[13px] text-[var(--text-muted)]">
+                            Belum ada rencana konten pada tanggal ini.
+                        </p>
+                    ) : (
+                        dayModalItems.map((item) => (
+                            <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => {
+                                    setDayModalDate(null);
+                                    onSelectContent(item);
+                                }}
+                                className="flex w-full items-center justify-between gap-2 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-left hover:bg-[var(--surface-hover)]"
+                            >
+                                <div className="min-w-0">
+                                    <p className="truncate text-[13px] font-medium text-[var(--text)]">
+                                        {item.title}
+                                    </p>
+                                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                        <AccountChip
+                                            name={item.account.name}
+                                            platformLabel={item.platformLabel ?? item.account.platformLabel}
+                                            color={item.account.color}
+                                        />
+                                        <StatusChip status={item.status} />
                                     </div>
                                 </div>
-                            ))
-                        )}
-                    </div>
-
-                    {dayModalItems.length > 0 && (
-                        <div className="space-y-2 border-t border-[var(--border)] pt-3">
-                            <p className="text-[12px] font-medium text-[var(--text-muted)]">
-                                Konten terjadwal ({dayModalItems.length})
-                            </p>
-                            {dayModalItems.map((item) => (
-                                <button
-                                    key={item.id}
-                                    type="button"
-                                    onClick={() => {
-                                        setDayModalDate(null);
-                                        onSelectContent(item);
-                                    }}
-                                    className="flex w-full items-center justify-between gap-2 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-left hover:bg-[var(--surface-hover)]"
-                                >
-                                    <div className="min-w-0">
-                                        <p className="truncate text-[13px] font-medium text-[var(--text)]">
-                                            {item.title}
-                                        </p>
-                                        <div className="mt-1 flex items-center gap-1.5">
-                                            <AccountChip
-                                                name={item.account.name}
-                                                platformLabel={item.account.platformLabel}
-                                                color={item.account.color}
-                                            />
-                                            <StatusChip status={item.status} />
-                                        </div>
-                                    </div>
-                                </button>
-                            ))}
-                        </div>
+                            </button>
+                        ))
                     )}
                 </div>
             </Modal>
