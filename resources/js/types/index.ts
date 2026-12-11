@@ -66,6 +66,14 @@ export interface ImportantAnnouncementBanner {
     body: string;
 }
 
+export interface PopupAnnouncement {
+    id: number;
+    title: string;
+    body: string;
+    level: 'info' | 'important';
+    levelLabel: string;
+}
+
 export interface ImpersonationShared {
     adminName: string;
     targetName: string;
@@ -84,6 +92,7 @@ export interface PageProps {
     impersonation?: ImpersonationShared | null;
     subscription?: SubscriptionStatus | null;
     importantAnnouncements?: ImportantAnnouncementBanner[];
+    popupAnnouncements?: PopupAnnouncement[];
     notifications?: NotificationsShared;
     accounts: SidebarAccount[];
     totalContentCount: number;

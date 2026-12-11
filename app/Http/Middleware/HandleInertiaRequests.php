@@ -119,6 +119,19 @@ class HandleInertiaRequests extends Middleware
                     ])
                     ->all()
                 : [],
+            'popupAnnouncements' => fn () => $user && ! $user->isAdmin()
+                ? $getAnnouncements()
+                    ->filter(fn ($a) => ! $a->is_read)
+                    ->values()
+                    ->map(fn ($a) => [
+                        'id' => $a->id,
+                        'title' => $a->title,
+                        'body' => $a->body,
+                        'level' => $a->level->value,
+                        'levelLabel' => $a->level->label(),
+                    ])
+                    ->all()
+                : [],
             'notifications' => fn () => $user && ! $user->isAdmin()
                 ? (function () use ($user, $getAnnouncements) {
                     $announcements = $getAnnouncements();

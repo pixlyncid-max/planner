@@ -26,7 +26,9 @@ import { EffectsSwitch } from '@/Components/domain/EffectsSwitch';
 import { ThemeSwitch } from '@/Components/domain/ThemeSwitch';
 import { PixelIcon } from '@/Components/pixel/PixelIcon';
 import { Banner } from '@/Components/ui/Banner';
+import { Button } from '@/Components/ui/Button';
 import { IconButton } from '@/Components/ui/IconButton';
+import { Modal } from '@/Components/ui/Modal';
 import { buildAdminContactHref } from '@/features/accounts/components/AccountsTab';
 import { MobileBottomNav, MobileTopBar } from '@/Layouts/MobileLayout';
 import type { PageProps } from '@/types';
@@ -88,9 +90,11 @@ export function CustomerAppLayout({
         impersonation,
         subscription,
         importantAnnouncements,
+        popupAnnouncements,
         notifications,
         androidApp,
     } = usePage<PageProps>().props;
+    const [dismissedPopupIds, setDismissedPopupIds] = useState<number[]>([]);
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
     const [bellOpen, setBellOpen] = useState(false);
@@ -588,6 +592,57 @@ export function CustomerAppLayout({
                 isReadOnly={Boolean(subscription?.isReadOnly)}
                 canManageTeam={Boolean(subscription?.canManageTeam)}
             />
+            {(() => {
+                const activePopup =
+                    popupAnnouncements?.find((item) => !dismissedPopupIds.includes(item.id)) ??
+                    null;
+
+                const acknowledgePopup = (id: number) => {
+                    setDismissedPopupIds((prev) => [...prev, id]);
+                    router.post(`/pengumuman/${id}/baca`, {}, { preserveScroll: true });
+                };
+
+                return (
+                    <Modal
+                        isOpen={activePopup !== null}
+                        onClose={() => {
+                            if (activePopup) {
+                                acknowledgePopup(activePopup.id);
+                            }
+                        }}
+                        title={activePopup?.title ?? ''}
+                        footer={
+                            activePopup ? (
+                                <Button
+                                    type="button"
+                                    variant="primary"
+                                    onClick={() => acknowledgePopup(activePopup.id)}
+                                >
+                                    Mengerti
+                                </Button>
+                            ) : undefined
+                        }
+                    >
+                        {activePopup && (
+                            <div className="space-y-3">
+                                <span
+                                    className={`inline-flex items-center gap-1.5 rounded-[var(--r-xs)] px-2 py-0.5 text-[11px] font-medium ${
+                                        activePopup.level === 'important'
+                                            ? 'bg-[color-mix(in_srgb,var(--warning)_18%,transparent)] text-[var(--warning)]'
+                                            : 'bg-[var(--surface-active)] text-[var(--accent)]'
+                                    }`}
+                                >
+                                    <Megaphone className="h-3 w-3" aria-hidden="true" />
+                                    {activePopup.levelLabel}
+                                </span>
+                                <p className="whitespace-pre-line text-[14px] leading-6 text-[var(--text)]">
+                                    {activePopup.body}
+                                </p>
+                            </div>
+                        )}
+                    </Modal>
+                );
+            })()}
         </div>
     );
 }
