@@ -66,13 +66,14 @@ class PlanLimits
     }
 
     /**
-     * @return array{used: int, limit: int|null}
+     * @return array{used: int, limit: int|null, canAdd: bool}
      */
     public function accountUsage(Workspace $workspace): array
     {
         return [
             'used' => $this->activeAccountsCount($workspace),
             'limit' => $workspace->plan?->max_accounts,
+            'canAdd' => $this->canAddAccount($workspace),
         ];
     }
 

@@ -52,6 +52,10 @@ export default function Index({
 
     const contactHref = buildAdminContactHref(adminContact);
 
+    const canAddAccount =
+        accountUsage.canAdd ??
+        (accountUsage.limit === null || accountUsage.used < accountUsage.limit);
+
     const confirmArchive = () => {
         if (!archiving) return;
         setProcessingArchive(true);
@@ -75,7 +79,7 @@ export default function Index({
             headerActions={
                 <Button
                     variant="primary"
-                    disabled={isReadOnly || !accountUsage.canAdd}
+                    disabled={isReadOnly || !canAddAccount}
                     onClick={() => {
                         setEditing(null);
                         setModalOpen(true);
@@ -89,7 +93,7 @@ export default function Index({
             <Head title="Akun media sosial" />
 
             <div className="space-y-5">
-                {!accountUsage.canAdd && (
+                {!canAddAccount && (
                     <GlassCard className="flex flex-wrap items-center justify-between gap-3">
                         <p className="text-[13px] text-[var(--text)]">{accountLimitMessage}</p>
                         {contactHref && (
