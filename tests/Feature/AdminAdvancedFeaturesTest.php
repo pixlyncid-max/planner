@@ -8,14 +8,17 @@ use App\Enums\CouponType;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\PlanCode;
+use App\Enums\RegistrationTokenStatus;
 use App\Enums\WorkspaceStatus;
 use App\Features\Admin\BusinessSummary\Queries\BusinessMetricsQuery;
 use App\Models\Announcement;
 use App\Models\AppSetting;
 use App\Models\Coupon;
+use App\Models\CouponRedemption;
 use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\PlanPrice;
+use App\Models\RegistrationToken;
 use App\Models\SubscriptionPeriod;
 use App\Models\User;
 use App\Models\Workspace;
@@ -343,7 +346,8 @@ class AdminAdvancedFeaturesTest extends TestCase
                     ->where('metrics.mrr', 200000)
                     ->where('metrics.churnRate', 50)
                     ->has('series', 12)
-                    ->has('expiringWorkspaces', 1),
+                    ->has('expiringWorkspaces', 1)
+                    ->has('tokenStats'),
                 );
         } finally {
             CarbonImmutable::setTestNow();
@@ -421,11 +425,140 @@ class AdminAdvancedFeaturesTest extends TestCase
             'contact_whatsapp' => '628111222333',
             'contact_email' => 'support@example.com',
             'deletion_purge_days' => 60,
+            'registration_enabled' => false,
+            'token_max_attempts' => 8,
+            'token_attempt_window_minutes' => 20,
         ])->assertRedirect();
 
         $this->assertSame('5', AppSetting::getValue('grace_days'));
         $this->assertSame('14,7,3,1', AppSetting::getValue('expiry_notice_days'));
         $this->assertSame('45', AppSetting::getValue('expiring_soon_days'));
         $this->assertSame('60', AppSetting::getValue('deletion_purge_days'));
+        $this->assertSame('0', AppSetting::getValue('registration_enabled'));
+        $this->assertSame('8', AppSetting::getValue('token_max_attempts'));
+        $this->assertSame('20', AppSetting::getValue('token_attempt_window_minutes'));
+
+        auth()->logout();
+
+        $this->get('/daftar')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('registrationEnabled', false),
+            );
+    }
+
+    public function test_admin_summary_includes_accurate_token_status_counts(): void
+    {
+        $plans = $this->seedPlans();
+        $admin = User::factory()->admin()->create();
+        $today = now()->toDateString();
+
+        RegistrationToken::factory()->create([
+            'plan_id' => $plans['starter']->id,
+            'status' => RegistrationTokenStatus::Available,
+            'valid_until' => now()->addDays(5)->toDateString(),
+        ]);
+        RegistrationToken::factory()->create([
+            'plan_id' => $plans['starter']->id,
+            'status' => RegistrationTokenStatus::Available,
+            'valid_until' => now()->subDay()->toDateString(),
+        ]);
+        RegistrationToken::factory()->create([
+            'plan_id' => $plans['starter']->id,
+            'status' => RegistrationTokenStatus::Redeemed,
+            'redeemed_at' => now(),
+        ]);
+        RegistrationToken::factory()->create([
+            'plan_id' => $plans['starter']->id,
+            'status' => RegistrationTokenStatus::Revoked,
+            'revoked_at' => now(),
+            'revoke_reason' => 'Batal',
+        ]);
+
+        $this->actingAs($admin)->get('/admin/summary')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('tokenStats.available', 1)
+                ->where('tokenStats.expired', 1)
+                ->where('tokenStats.redeemed', 1)
+                ->where('tokenStats.revoked', 1),
+            );
+    }
+
+    public function test_admin_can_generate_prepaid_token_with_coupon_and_free_days_extends_subscription_on_redeem(): void
+    {
+        $plans = $this->seedPlans();
+        $admin = User::factory()->admin()->create();
+
+        Coupon::query()->create([
+            'name' => 'Diskon 20 Persen',
+            'code' => 'HEMAT20',
+            'type' => CouponType::Percent,
+            'value' => 20,
+            'is_active' => true,
+        ]);
+
+        Coupon::query()->create([
+            'name' => 'Bonus 7 Hari',
+            'code' => 'BONUS7',
+            'type' => CouponType::FreeDays,
+            'value' => 7,
+            'is_active' => true,
+        ]);
+
+        // 1. Prepaid token with percent discount
+        $this->actingAs($admin)->post('/admin/tokens', [
+            'plan_id' => $plans['starter']->id,
+            'billing_cycle' => BillingCycle::Monthly->value,
+            'quantity' => 1,
+            'extra_member_packs' => 0,
+            'token_count' => 1,
+            'record_payment' => true,
+            'payment_method' => PaymentMethod::Transfer->value,
+            'paid_at' => now()->toDateString(),
+            'coupon_code' => 'HEMAT20',
+        ])->assertRedirect();
+
+        $discountPayment = Payment::query()->latest('id')->firstOrFail();
+        $this->assertSame(20000, $discountPayment->discount_amount);
+        $this->assertSame(80000, $discountPayment->total_amount);
+
+        // 2. Prepaid token with free_days coupon, then redeemed by new customer
+        $this->actingAs($admin)->post('/admin/tokens', [
+            'plan_id' => $plans['starter']->id,
+            'billing_cycle' => BillingCycle::Monthly->value,
+            'quantity' => 1,
+            'extra_member_packs' => 0,
+            'token_count' => 1,
+            'record_payment' => true,
+            'payment_method' => PaymentMethod::Transfer->value,
+            'paid_at' => now()->toDateString(),
+            'coupon_code' => 'BONUS7',
+        ])->assertRedirect();
+
+        $freeDaysToken = RegistrationToken::query()->latest('id')->firstOrFail();
+
+        auth()->logout();
+
+        $this->from('/daftar')->post('/daftar/cek-kode', ['code' => $freeDaysToken->code])
+            ->assertRedirect('/daftar');
+
+        $this->post('/daftar', [
+            'name' => 'Sari Kusuma',
+            'username' => 'sarikusuma',
+            'email' => 'sari@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'terms_accepted' => '1',
+        ])->assertRedirect('/dashboard');
+
+        $workspace = Workspace::query()->where('name', 'Sari Kusuma')->firstOrFail();
+        $expectedEndsOn = now()->addMonth()->subDay()->addDays(7)->toDateString();
+
+        $this->assertSame($expectedEndsOn, $workspace->expires_on?->toDateString());
+        $this->assertDatabaseHas('coupon_redemptions', [
+            'workspace_id' => $workspace->id,
+            'payment_id' => Payment::query()->where('registration_token_id', $freeDaysToken->id)->value('id'),
+        ]);
     }
 }

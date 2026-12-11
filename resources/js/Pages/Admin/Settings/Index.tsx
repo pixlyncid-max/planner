@@ -12,6 +12,9 @@ interface SystemSettingsProps {
         contact_whatsapp: string;
         contact_email: string;
         deletion_purge_days: number;
+        registration_enabled: boolean;
+        token_max_attempts: number;
+        token_attempt_window_minutes: number;
     };
 }
 
@@ -149,6 +152,70 @@ export default function Index({ settings }: SystemSettingsProps) {
                         Pelanggan yang dihapus lunak akan dibersihkan permanen oleh perintah
                         terjadwal setelah melewati jumlah hari ini.
                     </p>
+                </div>
+
+                <div className="border-t border-[var(--border)] pt-5 space-y-4">
+                    <label className="flex items-start gap-3">
+                        <input
+                            type="checkbox"
+                            checked={data.registration_enabled}
+                            onChange={(e) => setData('registration_enabled', e.target.checked)}
+                            className="mt-0.5 h-4 w-4 rounded border-[var(--border)] accent-[var(--accent)]"
+                        />
+                        <span>
+                            <span className="block text-[14px] font-medium text-[var(--text)]">
+                                Buka pendaftaran token pelanggan baru
+                            </span>
+                            <span className="block text-[12px] text-[var(--text-muted)]">
+                                Jika dimatikan, halaman daftar menampilkan pesan tutup dan penebusan
+                                token ditolak oleh server.
+                            </span>
+                        </span>
+                    </label>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                            <Input
+                                id="setting-token-max-attempts"
+                                type="number"
+                                min={1}
+                                max={50}
+                                label="Batas percobaan kode redeem"
+                                value={String(data.token_max_attempts)}
+                                onChange={(e) =>
+                                    setData(
+                                        'token_max_attempts',
+                                        Math.max(1, Number(e.target.value) || 1),
+                                    )
+                                }
+                                error={errors.token_max_attempts}
+                            />
+                            <p className="mt-1 text-[12px] text-[var(--text-muted)]">
+                                Jumlah percobaan salah maksimal per IP sebelum dibatasi sementara.
+                            </p>
+                        </div>
+
+                        <div>
+                            <Input
+                                id="setting-token-window-minutes"
+                                type="number"
+                                min={1}
+                                max={120}
+                                label="Jendela batas percobaan (menit)"
+                                value={String(data.token_attempt_window_minutes)}
+                                onChange={(e) =>
+                                    setData(
+                                        'token_attempt_window_minutes',
+                                        Math.max(1, Number(e.target.value) || 1),
+                                    )
+                                }
+                                error={errors.token_attempt_window_minutes}
+                            />
+                            <p className="mt-1 text-[12px] text-[var(--text-muted)]">
+                                Durasi hitung mundur sebelum IP dapat mencoba kode redeem kembali.
+                            </p>
+                        </div>
+                    </div>
                 </div>
 
                 <div className="pt-2">

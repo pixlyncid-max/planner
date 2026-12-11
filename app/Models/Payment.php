@@ -85,6 +85,14 @@ class Payment extends Model
     }
 
     /**
+     * @return BelongsTo<Coupon, $this>
+     */
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function recorder(): BelongsTo

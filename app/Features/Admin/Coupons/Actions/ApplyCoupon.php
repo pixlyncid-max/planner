@@ -19,7 +19,7 @@ class ApplyCoupon
      */
     public function handle(
         string $code,
-        Workspace $workspace,
+        ?Workspace $workspace,
         Plan $plan,
         BillingCycle $cycle,
         int $subtotal,
@@ -91,7 +91,7 @@ class ApplyCoupon
             }
         }
 
-        if ($coupon->one_per_workspace) {
+        if ($coupon->one_per_workspace && $workspace !== null) {
             $alreadyUsed = CouponRedemption::query()
                 ->where('coupon_id', $coupon->id)
                 ->where('workspace_id', $workspace->id)

@@ -28,6 +28,7 @@ class StoreTokensRequest extends FormRequest
             'label' => ['nullable', 'string', 'max:120'],
             'valid_until' => ['nullable', 'date', 'after_or_equal:today'],
             'record_payment' => ['nullable', 'boolean'],
+            'coupon_code' => ['nullable', 'string', 'max:40'],
             'payment_method' => ['required_if:record_payment,true,1', 'nullable', Rule::enum(PaymentMethod::class)],
             'paid_at' => ['nullable', 'date'],
         ];

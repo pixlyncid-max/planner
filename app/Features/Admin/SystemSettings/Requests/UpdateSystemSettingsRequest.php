@@ -23,6 +23,9 @@ class UpdateSystemSettingsRequest extends FormRequest
             'contact_whatsapp' => ['nullable', 'string', 'max:30'],
             'contact_email' => ['nullable', 'email', 'max:120'],
             'deletion_purge_days' => ['required', 'integer', 'min:1', 'max:365'],
+            'registration_enabled' => ['required', 'boolean'],
+            'token_max_attempts' => ['required', 'integer', 'min:1', 'max:50'],
+            'token_attempt_window_minutes' => ['required', 'integer', 'min:1', 'max:120'],
         ];
     }
 

@@ -6,6 +6,7 @@ use App\Enums\BillingCycle;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\RegistrationTokenStatus;
+use App\Features\Admin\Coupons\Actions\ApplyCoupon;
 use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\PlanPrice;
@@ -23,10 +24,11 @@ class GenerateTokens
 
     public function __construct(
         private readonly ActivityLogger $activityLogger,
+        private readonly ApplyCoupon $applyCoupon,
     ) {}
 
     /**
-     * @param  array{plan_id: int, billing_cycle: string, quantity: int, extra_member_packs?: int, token_count: int, label?: string|null, valid_until?: string|null, record_payment?: bool, payment_method?: string|null, paid_at?: string|null}  $data
+     * @param  array{plan_id: int, billing_cycle: string, quantity: int, extra_member_packs?: int, token_count: int, label?: string|null, valid_until?: string|null, record_payment?: bool, coupon_code?: string|null, payment_method?: string|null, paid_at?: string|null}  $data
      * @return array{batch_ref: string, tokens: Collection<int, RegistrationToken>}
      */
     public function handle(User $admin, array $data): array
@@ -54,7 +56,18 @@ class GenerateTokens
             : null;
         $baseAmount = ($planPrice?->price ?? 0) * $quantity;
         $memberAmount = ($planPrice?->member_pack_price ?? 0) * $quantity * $extraMemberPacks;
-        $totalAmount = $baseAmount + $memberAmount;
+        $subtotal = $baseAmount + $memberAmount;
+        $couponId = null;
+        $discountAmount = 0;
+
+        $couponCode = isset($data['coupon_code']) ? trim((string) $data['coupon_code']) : '';
+        if ($recordPayment && $couponCode !== '') {
+            $applied = $this->applyCoupon->handle($couponCode, null, $plan, $billingCycle, $subtotal);
+            $couponId = $applied['coupon']->id;
+            $discountAmount = $applied['discount_amount'];
+        }
+
+        $totalAmount = max(0, $subtotal - $discountAmount);
 
         $tokens = DB::transaction(function () use (
             $admin,
@@ -72,6 +85,8 @@ class GenerateTokens
             $paidAt,
             $baseAmount,
             $memberAmount,
+            $couponId,
+            $discountAmount,
             $totalAmount,
         ): Collection {
             $created = collect();
@@ -103,7 +118,8 @@ class GenerateTokens
                         'base_amount' => $baseAmount,
                         'member_packs' => $extraMemberPacks,
                         'member_amount' => $memberAmount,
-                        'discount_amount' => 0,
+                        'discount_amount' => $discountAmount,
+                        'coupon_id' => $couponId,
                         'registration_token_id' => $token->id,
                         'total_amount' => $totalAmount,
                         'is_complimentary' => false,

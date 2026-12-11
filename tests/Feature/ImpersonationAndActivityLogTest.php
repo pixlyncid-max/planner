@@ -238,4 +238,16 @@ class ImpersonationAndActivityLogTest extends TestCase
         $this->actingAs($admin)->get('/admin/activity-logs')->assertOk();
         $this->actingAs($admin)->get("/admin/activity-logs/{$user->workspace_id}")->assertOk();
     }
+
+    public function test_failed_redeem_code_logs_only_last_four_characters(): void
+    {
+        $this->post('/daftar/cek-kode', [
+            'code' => 'CP-TEST-1234-ABCD',
+        ])->assertSessionHasErrors('code');
+
+        $log = ActivityLog::query()->where('event', 'token.check_failed')->firstOrFail();
+        $this->assertSame('ABCD', $log->properties['code_suffix'] ?? null);
+        $this->assertStringNotContainsString('CP-TEST-1234-ABCD', json_encode($log->properties ?? []));
+        $this->assertStringNotContainsString('TEST', json_encode($log->properties ?? []));
+    }
 }

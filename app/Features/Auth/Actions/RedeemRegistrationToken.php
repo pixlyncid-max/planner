@@ -2,6 +2,7 @@
 
 namespace App\Features\Auth\Actions;
 
+use App\Enums\CouponType;
 use App\Enums\EffectsPreference;
 use App\Enums\RegistrationTokenStatus;
 use App\Enums\Role;
@@ -9,6 +10,7 @@ use App\Enums\ThemePreference;
 use App\Enums\WorkspaceStatus;
 use App\Features\Workspaces\Actions\CreateWorkspace;
 use App\Models\AppSetting;
+use App\Models\CouponRedemption;
 use App\Models\Payment;
 use App\Models\RegistrationToken;
 use App\Models\SubscriptionPeriod;
@@ -84,11 +86,30 @@ class RedeemRegistrationToken
             ]);
 
             $payment = Payment::query()
+                ->with('coupon')
                 ->where('registration_token_id', $token->id)
                 ->first();
 
+            $freeDays = 0;
+            if ($payment !== null && $payment->coupon !== null && $payment->coupon->type === CouponType::FreeDays) {
+                $freeDays = max(0, (int) $payment->coupon->value);
+                $endsOn = CarbonImmutable::parse($endsOn)->addDays($freeDays)->toDateString();
+                $workspace->update(['expires_on' => $endsOn]);
+            }
+
             if ($payment !== null) {
                 $payment->update(['workspace_id' => $workspace->id]);
+
+                if ($payment->coupon_id !== null) {
+                    CouponRedemption::create([
+                        'coupon_id' => $payment->coupon_id,
+                        'workspace_id' => $workspace->id,
+                        'payment_id' => $payment->id,
+                        'discount_amount' => $payment->discount_amount,
+                        'free_days' => $freeDays,
+                        'redeemed_at' => now(),
+                    ]);
+                }
             }
 
             SubscriptionPeriod::create([

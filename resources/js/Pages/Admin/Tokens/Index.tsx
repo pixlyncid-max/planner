@@ -57,6 +57,7 @@ export default function Index({
         record_payment: false,
         payment_method: methods[0]?.value ?? 'transfer',
         paid_at: new Date().toISOString().slice(0, 10),
+        coupon_code: '',
     });
 
     const revokeForm = useForm({
@@ -408,6 +409,16 @@ export default function Index({
                                         onChange={(e) => createForm.setData('paid_at', e.target.value)}
                                     />
                                 </div>
+                                <Input
+                                    id="tok-coupon"
+                                    label="Kode kupon (opsional)"
+                                    placeholder="Misal: DISKON20"
+                                    value={createForm.data.coupon_code}
+                                    onChange={(e) =>
+                                        createForm.setData('coupon_code', e.target.value.toUpperCase())
+                                    }
+                                    error={createForm.errors.coupon_code}
+                                />
                                 <p className="text-[12px] text-[var(--text-muted)] tabular-nums">
                                     Nominal per token: <strong className="text-[var(--text)]">Rp {perTokenTotal.toLocaleString('id-ID')}</strong>
                                     {createForm.data.token_count > 1 && (

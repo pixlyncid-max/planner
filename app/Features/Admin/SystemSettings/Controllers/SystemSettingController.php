@@ -22,6 +22,12 @@ class SystemSettingController extends Controller
                 'contact_whatsapp' => AppSetting::getValue('contact_whatsapp', '') ?? '',
                 'contact_email' => AppSetting::getValue('contact_email', '') ?? '',
                 'deletion_purge_days' => (int) (AppSetting::getValue('deletion_purge_days', '30') ?? '30'),
+                'registration_enabled' => filter_var(
+                    AppSetting::getValue('registration_enabled', '1') ?? '1',
+                    FILTER_VALIDATE_BOOLEAN,
+                ),
+                'token_max_attempts' => (int) (AppSetting::getValue('token_max_attempts', '5') ?? '5'),
+                'token_attempt_window_minutes' => (int) (AppSetting::getValue('token_attempt_window_minutes', '15') ?? '15'),
             ],
         ]);
     }
@@ -32,10 +38,16 @@ class SystemSettingController extends Controller
         $adminId = $request->user()?->id;
 
         foreach ($validated as $key => $value) {
+            if (is_bool($value)) {
+                $stringValue = $value ? '1' : '0';
+            } else {
+                $stringValue = $value !== null ? (string) $value : null;
+            }
+
             AppSetting::query()->updateOrCreate(
                 ['key' => $key],
                 [
-                    'value' => $value !== null ? (string) $value : null,
+                    'value' => $stringValue,
                     'updated_by' => $adminId,
                     'updated_at' => now(),
                 ],

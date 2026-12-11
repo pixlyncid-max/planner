@@ -66,11 +66,19 @@ interface BreakdownItem {
     count: number;
 }
 
+interface TokenStats {
+    available: number;
+    redeemed: number;
+    expired: number;
+    revoked: number;
+}
+
 interface SummaryIndexProps {
     metrics: BusinessMetrics;
     series: SeriesPoint[];
     expiringWorkspaces: ExpiringWorkspaceItem[];
     breakdown: BreakdownItem[];
+    tokenStats: TokenStats;
     plans: AdminPlanItem[];
     methods: PaymentMethodOption[];
 }
@@ -80,6 +88,7 @@ export default function Index({
     series,
     expiringWorkspaces,
     breakdown,
+    tokenStats,
     plans,
     methods,
 }: SummaryIndexProps) {
@@ -162,6 +171,54 @@ export default function Index({
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
                 {cards.map((card) => (
+                    <div
+                        key={card.label}
+                        className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-3.5"
+                    >
+                        <div className="flex items-center justify-between gap-1">
+                            <span className="text-[12px] text-[var(--text-muted)]">
+                                {card.label}
+                            </span>
+                            <Tooltip content={card.formula}>
+                                <button
+                                    type="button"
+                                    aria-label={`Rumus ${card.label}`}
+                                    className="text-[var(--text-faint)] hover:text-[var(--text)]"
+                                >
+                                    <Info className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                </button>
+                            </Tooltip>
+                        </div>
+                        <p className="mt-1.5 tabular-nums text-[18px] font-semibold text-[var(--text)]">
+                            {card.value}
+                        </p>
+                    </div>
+                ))}
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {[
+                    {
+                        label: 'Token tersedia',
+                        value: tokenStats.available,
+                        formula: 'Token berstatus Tersedia dan belum melewati batas berlaku.',
+                    },
+                    {
+                        label: 'Token terpakai',
+                        value: tokenStats.redeemed,
+                        formula: 'Token yang sudah ditebus oleh pelanggan.',
+                    },
+                    {
+                        label: 'Token kedaluwarsa',
+                        value: tokenStats.expired,
+                        formula: 'Token belum terpakai yang sudah melewati batas berlaku.',
+                    },
+                    {
+                        label: 'Token dicabut',
+                        value: tokenStats.revoked,
+                        formula: 'Token yang dicabut oleh admin sebelum ditebus.',
+                    },
+                ].map((card) => (
                     <div
                         key={card.label}
                         className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-3.5"

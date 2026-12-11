@@ -79,7 +79,7 @@ class CheckRedeemCode
                 event: 'token.check_failed',
                 description: 'Percobaan cek kode redeem gagal',
                 properties: [
-                    'code_prefix' => $normalized !== '' ? substr($normalized, 0, 7) : 'invalid',
+                    'code_suffix' => $normalized !== '' ? substr($normalized, -4) : 'none',
                     'ip' => $ip,
                 ],
             );
