@@ -13,7 +13,7 @@ class UpdateAccount
     {
         $account->update([
             'name' => $attributes['name'],
-            'platform' => $attributes['platform'],
+            'platform' => $attributes['platform'] ?? $account->platform,
             'color' => $attributes['color'],
             'weekly_target' => (int) ($attributes['weekly_target'] ?? 0),
             'monthly_target' => (int) ($attributes['monthly_target'] ?? $account->monthly_target ?? 0),

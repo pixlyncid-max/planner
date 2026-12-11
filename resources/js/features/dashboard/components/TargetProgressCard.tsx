@@ -117,7 +117,7 @@ export function TargetProgressCard({ data }: TargetProgressCardProps) {
                         <div key={row.accountId} className="space-y-2">
                             {row.weeklyTarget > 0 && (
                                 <TargetRow
-                                    label={`${row.name} (${row.platformLabel}) · Mingguan`}
+                                    label={`${row.name} · Mingguan`}
                                     count={row.weeklyCount}
                                     target={row.weeklyTarget}
                                     color={row.color}
@@ -125,7 +125,7 @@ export function TargetProgressCard({ data }: TargetProgressCardProps) {
                             )}
                             {row.monthlyTarget > 0 && (
                                 <TargetRow
-                                    label={`${row.name} (${row.platformLabel}) · Bulanan`}
+                                    label={`${row.name} · Bulanan`}
                                     count={row.monthlyCount}
                                     target={row.monthlyTarget}
                                     color={row.color}

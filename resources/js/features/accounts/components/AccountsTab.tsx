@@ -200,10 +200,7 @@ export function AccountsTab({
                                 />
                                 <div className="min-w-0">
                                     <p className="truncate text-[14px] font-medium text-[var(--text)]">
-                                        {account.name}{' '}
-                                        <span className="text-[12px] font-normal text-[var(--text-muted)]">
-                                            {account.platformLabel}
-                                        </span>
+                                        {account.name}
                                     </p>
                                     <p className="text-[12px] text-[var(--text-muted)] tabular-nums">
                                         Target {account.weeklyTarget}/minggu · {account.monthlyTarget}/bulan · {account.contentCount} konten

@@ -23,7 +23,7 @@ export function AccountFilter({
         },
         ...accounts.map((account) => ({
             value: String(account.id),
-            label: `${account.name} (${account.platformLabel})`,
+            label: account.name,
             leading: (
                 <span
                     className="inline-block h-2 w-2 shrink-0 rounded-full"

@@ -147,7 +147,6 @@ export default function Index({
                                                     {account.name}
                                                 </h2>
                                                 <p className="text-[12px] text-[var(--text-muted)]">
-                                                    {account.platformLabel} ·{' '}
                                                     <span className="tabular-nums">{account.contentCount}</span> konten
                                                 </p>
                                             </div>
