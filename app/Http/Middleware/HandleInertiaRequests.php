@@ -6,6 +6,7 @@ use App\Enums\AnnouncementLevel;
 use App\Features\Notifications\Queries\ActiveAnnouncementsForUser;
 use App\Http\Resources\AccountResource;
 use App\Models\Account;
+use App\Models\AppSetting;
 use App\Models\Content;
 use App\Services\WeeklyTargetProgress;
 use App\Support\PlanLimits;
@@ -13,6 +14,7 @@ use App\Support\SubscriptionState;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -178,6 +180,14 @@ class HandleInertiaRequests extends Middleware
                 'toggledTask' => fn () => $request->session()->get('toggled_task'),
             ],
             'backupStatus' => fn () => $user ? $this->resolveBackupStatus() : null,
+            'androidApp' => fn () => (function (): array {
+                $path = AppSetting::getValue('android_apk_path');
+
+                return [
+                    'available' => $path !== null && $path !== '' && Storage::disk('local')->exists($path),
+                    'downloadUrl' => '/download/android',
+                ];
+            })(),
         ];
     }
 

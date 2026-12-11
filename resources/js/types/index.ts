@@ -89,4 +89,8 @@ export interface PageProps {
     totalContentCount: number;
     flash?: FlashMessages;
     backupStatus?: BackupStatus | null;
+    androidApp?: {
+        available: boolean;
+        downloadUrl: string;
+    };
 }

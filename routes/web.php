@@ -105,6 +105,8 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/settings', [AdminSystemSettingController::class, 'index'])->name('settings.index');
         Route::put('/settings', [AdminSystemSettingController::class, 'update'])->name('settings.update');
+        Route::post('/settings/android-apk', [AdminSystemSettingController::class, 'uploadApk'])->name('settings.android-apk.upload');
+        Route::delete('/settings/android-apk', [AdminSystemSettingController::class, 'deleteApk'])->name('settings.android-apk.delete');
     });
 
     Route::middleware([EnsurePlannerUser::class, EnsurePasswordChanged::class])->group(function () {
@@ -124,6 +126,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/pengaturan', [FeatureSettingsController::class, 'index'])->name('settings.index');
         Route::get('/data/export/json', [DataController::class, 'exportJson'])->name('data.export.json');
         Route::get('/data/export/csv', [DataController::class, 'exportCsv'])->name('data.export.csv');
+        Route::get('/download/android', [DataController::class, 'downloadAndroid'])->name('download.android');
 
         Route::middleware(EnsureActiveSubscription::class)->group(function () {
             Route::post('/contents', [FeatureContentController::class, 'store'])->name('contents.store');

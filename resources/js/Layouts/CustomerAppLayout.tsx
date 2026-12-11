@@ -15,6 +15,7 @@ import {
     Megaphone,
     Menu,
     Settings,
+    Smartphone,
     Users,
     X,
 } from 'lucide-react';
@@ -88,6 +89,7 @@ export function CustomerAppLayout({
         subscription,
         importantAnnouncements,
         notifications,
+        androidApp,
     } = usePage<PageProps>().props;
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
@@ -536,6 +538,31 @@ export function CustomerAppLayout({
                                         </div>
 
                                         <div className="pt-1.5 space-y-0.5">
+                                            {androidApp?.available ? (
+                                                <a
+                                                    href={androidApp.downloadUrl}
+                                                    role="menuitem"
+                                                    onClick={() => setAvatarMenuOpen(false)}
+                                                    className="flex h-8 w-full items-center gap-2 rounded-[var(--r-sm)] px-2.5 text-left text-[13px] font-medium text-[var(--accent)] hover:bg-[var(--surface-hover)]"
+                                                >
+                                                    <Smartphone className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                                                    <span>Download Aplikasi Android</span>
+                                                </a>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    role="menuitem"
+                                                    disabled
+                                                    title="File aplikasi Android belum tersedia"
+                                                    className="flex h-8 w-full cursor-not-allowed items-center justify-between gap-2 rounded-[var(--r-sm)] px-2.5 text-left text-[13px] text-[var(--text-faint)] opacity-75"
+                                                >
+                                                    <span className="inline-flex items-center gap-2">
+                                                        <Smartphone className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                                                        <span>Download Aplikasi</span>
+                                                    </span>
+                                                    <span className="text-[10px]">Segera</span>
+                                                </button>
+                                            )}
                                             <button
                                                 type="button"
                                                 role="menuitem"

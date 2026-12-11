@@ -1,4 +1,5 @@
-import { useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
+import { Smartphone, Trash2, Upload } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { Button } from '@/Components/ui/Button';
 import { Input } from '@/Components/ui/Input';
@@ -16,14 +17,39 @@ interface SystemSettingsProps {
         token_max_attempts: number;
         token_attempt_window_minutes: number;
     };
+    androidApk: {
+        available: boolean;
+        filename: string | null;
+    };
 }
 
-export default function Index({ settings }: SystemSettingsProps) {
+export default function Index({ settings, androidApk }: SystemSettingsProps) {
     const { data, setData, put, processing, errors } = useForm(settings);
+    const apkForm = useForm<{ apk: File | null }>({
+        apk: null,
+    });
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         put('/admin/settings', { preserveScroll: true });
+    };
+
+    const handleApkUpload = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (!apkForm.data.apk) {
+            return;
+        }
+        apkForm.post('/admin/settings/android-apk', {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => apkForm.reset('apk'),
+        });
+    };
+
+    const handleApkDelete = () => {
+        router.delete('/admin/settings/android-apk', {
+            preserveScroll: true,
+        });
     };
 
     return (
@@ -224,6 +250,71 @@ export default function Index({ settings }: SystemSettingsProps) {
                     </Button>
                 </div>
             </form>
+
+            <section className="mt-6 max-w-2xl rounded-[var(--r-lg)] border border-[var(--border)] bg-[var(--surface)] p-6">
+                <div className="flex items-start justify-between gap-3">
+                    <div>
+                        <h2 className="flex items-center gap-2 text-[16px] font-semibold text-[var(--text)]">
+                            <Smartphone className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.6} />
+                            <span>Aplikasi Android (.apk)</span>
+                        </h2>
+                        <p className="mt-1 text-[13px] text-[var(--text-muted)]">
+                            Unggah file installer Android (.apk) agar pelanggan dapat langsung
+                            mengunduh dan memasangnya dari menu profil.
+                        </p>
+                    </div>
+                </div>
+
+                <div className="mt-4 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-[13px]">
+                    {androidApk.available ? (
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-medium text-[var(--text)]">
+                                File aktif: {androidApk.filename}
+                            </span>
+                            <Button
+                                type="button"
+                                variant="danger"
+                                onClick={handleApkDelete}
+                            >
+                                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                <span>Hapus file</span>
+                            </Button>
+                        </div>
+                    ) : (
+                        <span className="text-[var(--text-muted)]">
+                            Belum ada file APK yang diunggah.
+                        </span>
+                    )}
+                </div>
+
+                <form onSubmit={handleApkUpload} className="mt-4 space-y-3">
+                    <div>
+                        <input
+                            id="android-apk-input"
+                            type="file"
+                            accept=".apk,application/vnd.android.package-archive"
+                            onChange={(e) =>
+                                apkForm.setData('apk', e.target.files?.[0] ?? null)
+                            }
+                            className="block w-full text-[13px] text-[var(--text-muted)] file:mr-3 file:rounded-[var(--r-sm)] file:border file:border-[var(--border)] file:bg-[var(--surface-hover)] file:px-3 file:py-1.5 file:text-[13px] file:font-medium file:text-[var(--text)]"
+                        />
+                        {apkForm.errors.apk && (
+                            <p className="mt-1 text-[12px] text-[var(--danger)]" role="alert">
+                                {apkForm.errors.apk}
+                            </p>
+                        )}
+                    </div>
+                    <Button
+                        type="submit"
+                        variant="primary"
+                        loading={apkForm.processing}
+                        disabled={!apkForm.data.apk}
+                    >
+                        <Upload className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        <span>{androidApk.available ? 'Ganti file APK' : 'Unggah file APK'}</span>
+                    </Button>
+                </form>
+            </section>
         </AdminLayout>
     );
 }

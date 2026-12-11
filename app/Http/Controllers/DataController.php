@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ImportDataRequest;
+use App\Models\AppSetting;
 use App\Services\DataImporter;
 use App\Services\WorkspaceExporter;
 use App\Support\ActivityLogger;
@@ -11,6 +12,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DataController extends Controller
 {
@@ -81,6 +84,20 @@ class DataController extends Controller
         $importer->import($rawJson, $mode, $request->user()->workspace_id);
 
         return back()->with('success', 'Data berhasil diimpor.');
+    }
+
+    public function downloadAndroid(): StreamedResponse|RedirectResponse
+    {
+        $path = AppSetting::getValue('android_apk_path');
+        if ($path === null || $path === '' || ! Storage::disk('local')->exists($path)) {
+            return back()->with('error', 'Aplikasi Android belum tersedia untuk diunduh.');
+        }
+
+        return Storage::disk('local')->download(
+            $path,
+            'ContentPlanner.apk',
+            ['Content-Type' => 'application/vnd.android.package-archive'],
+        );
     }
 
     private function recordLastExport(): void
