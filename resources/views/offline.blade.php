@@ -18,11 +18,11 @@
             :root {
                 --bg: #000000;
                 --surface: rgba(12, 16, 14, 0.86);
-                --border: rgba(26, 198, 79, 0.24);
+                --border: rgba(0, 138, 39, 0.32);
                 --text: #ecfff6;
                 --text-muted: #9ec2b2;
-                --accent: #1AC64F;
-                --accent-text: #021407;
+                --accent: #008A27;
+                --accent-text: #ffffff;
             }
             html[data-theme="light"] {
                 --bg: #f3faf6;
